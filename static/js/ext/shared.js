@@ -1,31 +1,206 @@
-/* 扩展引擎共享工具：儿童界面风格、通用题库与绘图组件 */
+/* 扩展引擎共享工具：童趣主题画面、吉祥物与通用题库 */
 (function () {
-  const { W, H, C, rand, randInt, choice, shuffle, fillRound, text, centerText, fillBg } = SM;
+  const { W, H, C, rand, randInt, choice, shuffle, fillRound, text, centerText, fillBg, clamp } = SM;
   const E = SM.Ext;
 
   const PASTEL = ['#fff7e6', '#eaf7ff', '#f3ecff', '#e9fff3', '#ffeef2', '#fff4e0'];
   const BRIGHT = ['#ff6b6b', '#ffa94d', '#ffd43b', '#51cf66', '#4dabf7', '#b197fc', '#f06595', '#20c997'];
 
-  function kidBg(ctx, idx = 0) {
-    fillBg(ctx, PASTEL[idx % PASTEL.length]);
-    ctx.fillStyle = 'rgba(255,255,255,.45)';
-    for (let i = 0; i < 12; i++) {
-      const x = (i * 137 + 40) % W, y = (i * 89 + 30) % H;
-      ctx.beginPath(); ctx.arc(x, y, 12 + (i % 3) * 6, 0, 7); ctx.fill();
+  /* 六套童趣主题：晴空草地 / 樱花糖果 / 星夜梦境 / 森林蝴蝶 / 蜜糖乐园 / 蓝天泡泡 */
+  const THEMES = [
+    { sky: ['#9be0ff', '#eefaff'], hill: '#b4f09a', hill2: '#86df85', accent: '#ff6b6b', cloud: '#ffffff', flower: ['#ff6b6b', '#ffd43b', '#f06595'] },
+    { sky: ['#ffcfe3', '#fff4e6'], hill: '#ffd8b1', hill2: '#ffb59c', accent: '#f06595', cloud: '#fff9fc', flower: ['#f06595', '#ffa94d', '#ffd43b'] },
+    { sky: ['#c8b8ff', '#eaf2ff'], hill: '#b6e5ff', hill2: '#8ecbff', accent: '#7950f2', cloud: '#ffffff', flower: ['#b197fc', '#ffd43b', '#4dabf7'] },
+    { sky: ['#a8efd0', '#effff3'], hill: '#a9e89f', hill2: '#76d994', accent: '#20c997', cloud: '#ffffff', flower: ['#ffd43b', '#f06595', '#ffffff'] },
+    { sky: ['#ffdba8', '#fff8e3'], hill: '#ffd4a3', hill2: '#ffb478', accent: '#ff922b', cloud: '#fffdf7', flower: ['#ff6b6b', '#ffd43b', '#51cf66'] },
+    { sky: ['#aed8ff', '#f0f8ff'], hill: '#bdeebd', hill2: '#8ce0ba', accent: '#4dabf7', cloud: '#ffffff', flower: ['#4dabf7', '#f06595', '#ffd43b'] },
+  ];
+  const nowSec = () => (typeof performance !== 'undefined' && performance.now ? performance.now() / 1000 : Date.now() / 1000);
+  function shade(hex, amt) {
+    const h = String(hex).replace('#', '');
+    if (h.length !== 6) return hex;
+    const n = parseInt(h, 16);
+    const f = (v) => clamp(Math.round(v + amt), 0, 255);
+    return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+  function vGradient(ctx, y, h, a, b) {
+    try {
+      const g = ctx.createLinearGradient(0, y, 0, y + h);
+      g.addColorStop(0, a); g.addColorStop(1, b);
+      return g;
+    } catch (_) { return a; }
+  }
+  function starShape(ctx, x, y, r, points = 5, inner = 0.44) {
+    ctx.beginPath();
+    for (let i = 0; i < points * 2; i++) {
+      const a = i * Math.PI / points - Math.PI / 2;
+      const rr = i % 2 ? r * inner : r;
+      const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  /* 动态童趣背景：渐变天空、彩虹、太阳、飘云、气泡、双层波浪草地与小花 */
+  function kidBg(ctx, idx = 0, t = nowSec()) {
+    const th = THEMES[Math.abs(Math.floor(idx)) % THEMES.length];
+    ctx.fillStyle = vGradient(ctx, 0, H, th.sky[0], th.sky[1]);
+    ctx.fillRect(0, 0, W, H);
+    // 彩虹弧
+    ctx.save(); ctx.globalAlpha = .32;
+    ['#ff6b6b', '#ffa94d', '#ffd43b', '#51cf66', '#4dabf7', '#b197fc'].forEach((col, i) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(42, 42, 104 - i * 8, .05, Math.PI / 2); ctx.stroke();
+    });
+    ctx.restore();
+    // 太阳与缓缓旋转的光芒
+    const sx = W - 56, sy = 58;
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate(t * .22);
+    ctx.strokeStyle = 'rgba(255, 190, 50, .8)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (let i = 0; i < 10; i++) {
+      const a = i * Math.PI / 5;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * 24, Math.sin(a) * 24); ctx.lineTo(Math.cos(a) * 31, Math.sin(a) * 31); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.fillStyle = '#ffd43b'; ctx.beginPath(); ctx.arc(sx, sy, 18, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff3bf'; ctx.beginPath(); ctx.arc(sx - 5, sy - 5, 6, 0, 7); ctx.fill();
+    // 缓慢飘动的云
+    ctx.fillStyle = th.cloud; ctx.globalAlpha = .78;
+    for (let i = 0; i < 4; i++) {
+      const cx = ((i * 185 + t * (11 + i * 3)) % (W + 170)) - 85;
+      const cy = 58 + (i % 2) * 30;
+      [[0, 0, 15], [17, -6, 19], [36, 1, 14]].forEach(([dx, dy, r]) => {
+        ctx.beginPath(); ctx.arc(cx + dx, cy + dy, r, 0, 7); ctx.fill();
+      });
+    }
+    ctx.globalAlpha = 1;
+    // 上浮泡泡与闪光星
+    for (let i = 0; i < 9; i++) {
+      const bx = (i * 83 + 35) % W;
+      const by = H - ((t * (14 + (i % 3) * 6) + i * 67) % (H + 40));
+      ctx.globalAlpha = .3 + .2 * Math.sin(t * 2 + i);
+      if (i % 3 === 0) { starShape(ctx, bx, by, 5 + i % 3, 4, .3); ctx.fillStyle = '#ffffff'; ctx.fill(); }
+      else { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(bx, by, 5 + (i % 3) * 3, 0, 7); ctx.stroke(); }
+    }
+    ctx.globalAlpha = 1;
+    // 双层波浪草地
+    const hill = (yBase, amp, col, phase) => {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 20) ctx.lineTo(x, yBase + Math.sin(x / 90 + phase + t * .35) * amp);
+      ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+    };
+    hill(H - 44, 7, th.hill2, 1.2);
+    hill(H - 30, 6, th.hill, .2);
+    // 小花
+    for (let i = 0; i < 7; i++) {
+      const fx = 38 + i * 92, fy = H - 22 + Math.sin(i * 2.1) * 4;
+      const c = th.flower[i % th.flower.length];
+      for (let k = 0; k < 5; k++) {
+        const a = k * 1.256;
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(fx + Math.cos(a) * 4, fy + Math.sin(a) * 4, 3, 0, 7); ctx.fill();
+      }
+      ctx.fillStyle = '#ffd43b'; ctx.beginPath(); ctx.arc(fx, fy, 2.5, 0, 7); ctx.fill();
     }
   }
-  function kidCard(ctx, x, y, w, h, fill = '#ffffff', stroke = '#d7e2f5', r = 16, lw = 2) {
+
+  /* 立体软阴影卡片 */
+  function kidCard(ctx, x, y, w, h, fill = '#ffffff', stroke = '#dbe7ff', r = 18, lw = 2) {
+    fillRound(ctx, x + 2, y + 5, w, h, r, 'rgba(60, 96, 160, .16)');
     fillRound(ctx, x, y, w, h, r, fill, stroke, lw);
+    ctx.save(); ctx.globalAlpha = .55;
+    fillRound(ctx, x + 8, y + 5, w - 16, Math.min(11, h / 4), 5, '#ffffff');
+    ctx.restore();
   }
+
+  /* 3D 糖果按钮：厚度阴影 + 渐变 + 顶部高光 */
   function kidButton(ctx, x, y, w, h, label, color = BRIGHT[0], size = 20, active = true) {
-    fillRound(ctx, x, y, w, h, 14, active ? color : '#d6deec', active ? 'rgba(0,0,0,.12)' : '#c3cde0', 2);
-    text(ctx, label, x + w / 2, y + h / 2, size, active ? '#ffffff' : '#7c8aa5', 'center', '800');
+    const r = Math.min(16, h / 3);
+    const base = active ? color : '#cdd8ea';
+    fillRound(ctx, x + 1, y + 5, w, h, r, shade(base, -40));
+    fillRound(ctx, x, y, w, h, r, vGradient(ctx, y, h, shade(base, 22), base), active ? 'rgba(255,255,255,.85)' : '#b8c6dc', 2);
+    ctx.save(); ctx.globalAlpha = active ? .34 : .18;
+    fillRound(ctx, x + 8, y + 5, w - 16, Math.min(10, h * .24), 5, '#ffffff');
+    ctx.restore();
+    if (label !== '') text(ctx, label, x + w / 2, y + h / 2 + 1, size, active ? '#ffffff' : '#7c8aa5', 'center', '800');
   }
+
+  /* 顶部胶囊标题 + 计分/生命/计时信息 */
   function kidTitle(ctx, title, sub = '', color = '#364a72') {
-    text(ctx, title, 20, 28, 20, color, 'left', '800');
-    if (sub) text(ctx, sub, W - 20, 28, 13, '#7889aa', 'right', '600');
+    fillRound(ctx, 14, 10, 300, 44, 22, 'rgba(255,255,255,.93)', '#dbe7ff', 2);
+    fillRound(ctx, 18, 14, 36, 36, 18, '#ffd43b', '#f59f00', 1.5);
+    text(ctx, '🐻', 36, 33, 19, '#2b3f6b', 'center');
+    text(ctx, title, 64, 32, 19, color, 'left', '800');
+    if (sub) {
+      const s = String(sub);
+      const w = clamp(165 + s.length * 9, 190, W - 330);
+      fillRound(ctx, W - w - 14, 10, w, 44, 22, 'rgba(255,255,255,.93)', '#dbe7ff', 2);
+      text(ctx, s, W - w / 2 - 14, 32, 13, '#4a5f8a', 'center', '700');
+    }
   }
+
+  /* 会眨眼、会挥手的小鸡吉祥物，答对时星星眼欢呼，答错时鼓励 */
+  let mood = 'happy', moodTime = 0;
+  function setMood(m) { mood = m; moodTime = nowSec(); }
+  function mascot(ctx, x, y, m = null, scale = 1) {
+    const curM = m || (nowSec() - moodTime < 1.1 ? mood : 'happy');
+    const t = nowSec();
+    ctx.save();
+    ctx.translate(x, y + Math.sin(t * 3.2) * 2.5);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = 'rgba(60,96,160,.16)';
+    ctx.beginPath(); ctx.ellipse(0, 27, 19, 5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffd43b';
+    ctx.beginPath(); ctx.arc(-14, -17, 8, 0, 7); ctx.arc(14, -17, 8, 0, 7); ctx.fill();
+    ctx.fillStyle = vGradient(ctx, -20, 42, '#ffe066', '#ffb703');
+    ctx.beginPath(); ctx.arc(0, 0, 21, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#f59f00'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,107,107,.45)';
+    ctx.beginPath(); ctx.arc(-12, 6, 4, 0, 7); ctx.arc(12, 6, 4, 0, 7); ctx.fill();
+    const blink = (t % 3.6) < .12;
+    if (curM === 'cheer') {
+      ctx.strokeStyle = '#2b3f6b'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      [-8, 8].forEach(ex => { starShape(ctx, ex, -4, 5.5, 4, .3); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); });
+    } else if (blink || curM === 'oops') {
+      ctx.strokeStyle = '#2b3f6b'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      [-8, 8].forEach(ex => {
+        ctx.beginPath();
+        if (curM === 'oops') ctx.arc(ex, -3, 4, 0, 7);
+        else { ctx.moveTo(ex - 4, -3); ctx.lineTo(ex + 4, -3); }
+        ctx.stroke();
+      });
+    } else {
+      ctx.fillStyle = '#2b3f6b';
+      ctx.beginPath(); ctx.arc(-8, -4, 3.2, 0, 7); ctx.arc(8, -4, 3.2, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(-9, -5, 1.2, 0, 7); ctx.arc(7, -5, 1.2, 0, 7); ctx.fill();
+    }
+    ctx.strokeStyle = '#2b3f6b'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (curM === 'cheer') ctx.arc(0, 5, 6, 0, Math.PI);
+    else if (curM === 'oops') ctx.arc(0, 12, 3.5, 0, 7);
+    else ctx.arc(0, 6, 5, .15, Math.PI - .15);
+    ctx.stroke();
+    const wave = curM === 'cheer' ? Math.sin(t * 12) * .5 : 0;
+    ctx.save(); ctx.translate(-20, 6); ctx.rotate(.4 + wave); ctx.fillStyle = '#ffd43b'; ctx.beginPath(); ctx.arc(-3, 0, 5, 0, 7); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(20, 6); ctx.rotate(-.4 - wave); ctx.fillStyle = '#ffd43b'; ctx.beginPath(); ctx.arc(3, 0, 5, 0, 7); ctx.fill(); ctx.restore();
+    ctx.restore();
+  }
+
+  /* 统一的「小老师出题卡」：吉祥物 + 彩色标签 + 自适应大字号题目 */
+  function kidQuestion(ctx, title, prompt, idx = 0, y = 90, h = 125) {
+    kidCard(ctx, 40, y, W - 80, h, '#ffffff', '#dbe7ff', 20);
+    mascot(ctx, 84, y + h / 2 + 2, null, .78);
+    const tagW = clamp(36 + String(title).length * 16, 90, 180);
+    fillRound(ctx, 126, y + 12, tagW, 24, 12, THEMES[Math.abs(idx) % THEMES.length].accent);
+    text(ctx, title, 126 + tagW / 2, y + 24, 12, '#ffffff', 'center', '800');
+    const str = String(prompt);
+    const size = str.length > 24 ? 23 : str.length > 16 ? 28 : 36;
+    text(ctx, str, (126 + W - 56) / 2, y + h * .64, size, '#2b3f6b', 'center', '800');
+    text(ctx, '✨', W - 68, y + 26, 19);
+  }
+
   function feedback(g, ok, msg = '', combo = 0) {
+    setMood(ok ? 'cheer' : 'oops');
     if (ok) {
       const label = msg || (combo >= 3 ? `太棒了！连对 ${combo} 题！` : combo >= 2 ? '答对啦！真厉害！' : '答对啦！⭐');
       if (typeof g.celebrate === 'function') g.celebrate({ text: label, combo });
@@ -36,12 +211,21 @@
       g.hint(msg || '再试一次哦～');
     }
   }
+
+  /* 分段星星糖果进度条 */
   function progress(ctx, cur, total, color = '#51cf66') {
-    const w = W - 40;
-    fillRound(ctx, 20, H - 26, w, 10, 5, '#e2e9f5');
-    fillRound(ctx, 20, H - 26, Math.max(0, w * clamp(cur / Math.max(1, total), 0, 1)), 10, 5, color);
+    const w = W - 60, x = 30, y = H - 24;
+    fillRound(ctx, x + 1, y + 3, w, 12, 6, 'rgba(60,96,160,.16)');
+    fillRound(ctx, x, y, w, 12, 6, '#ffffff', '#d7e6ff', 1.5);
+    const n = clamp(total || 8, 3, 20);
+    const segW = (w - 8) / n;
+    for (let i = 0; i < n; i++) {
+      fillRound(ctx, x + 4 + i * segW + 1, y + 2, segW - 2, 8, 4, i < cur ? color : '#e9f0fb');
+    }
+    const px = x + 4 + clamp(cur / Math.max(1, total), 0, 1) * (w - 8);
+    text(ctx, '⭐', px, y - 2, 13);
+    text(ctx, '🏆', x + w + 12, y + 6, 15);
   }
-  const clamp = SM.clamp;
 
   // 题库
   const BANK = {
@@ -164,6 +348,6 @@
     return shuffle([...set]);
   }
 
-  SM.Kids = { PASTEL, BRIGHT, BANK, ANTONYMS, IDIOMS, EN_WORDS, PINYIN, SHAPES, SHAPE_ICON,
-    kidBg, kidCard, kidButton, kidTitle, feedback, progress, mathQuestion, numChoices };
+  SM.Kids = { PASTEL, BRIGHT, THEMES, BANK, ANTONYMS, IDIOMS, EN_WORDS, PINYIN, SHAPES, SHAPE_ICON,
+    kidBg, kidCard, kidButton, kidTitle, mascot, kidQuestion, setMood, feedback, progress, mathQuestion, numChoices };
 })();

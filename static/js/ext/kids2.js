@@ -69,6 +69,7 @@
       const item = K.BANK[c.topic] ? choice(K.BANK[c.topic]) : null;
       centerText(ctx, q.show ? `补全：${q.show}` : (item ? `${item[0]}  ${item[1]}` : '根据中文拼出英文'), 135, 22, '#2b3f6b');
       centerText(ctx, q.show ? (typed || '_') : (typed + '_'.repeat(Math.max(1, q.word.length - typed.length))), 190, 30, '#4dabf7');
+      K.mascot(ctx, W - 92, 156, null, .65);
       if (q.opts) q.opts.forEach((v, i) => K.kidButton(ctx, 60 + i * 135, 265, 120, 72, v, K.BRIGHT[i], 30));
       else {
         q.letters.forEach((v, i) => K.kidButton(ctx, 45 + (i % 5) * 112, 265 + Math.floor(i / 5) * 70, 100, 58, v, K.BRIGHT[i % K.BRIGHT.length], 24));
@@ -139,7 +140,7 @@
     g.onPointerDown = (x, y) => { if (st.end) return; const i = rectHit(x, y, { x: 60, y: 280, w: 260, h: 70 }) ? 0 : rectHit(x, y, { x: 320, y: 280, w: 260, h: 70 }) ? 1 : rectHit(x, y, { x: 60, y: 365, w: 260, h: 70 }) ? 2 : rectHit(x, y, { x: 320, y: 365, w: 260, h: 70 }) ? 3 : -1;
       if (i >= 0 && q.opts[i] !== undefined) { step(g, c, st, q.opts[i] === q.ans); if (!st.end) ask(); } };
     g.update = () => tick(g, c, st);
-    g.render = (ctx) => { K.kidBg(ctx, 5); K.kidTitle(ctx, '字母小火车', `答对 ${st.correct}   ♥ ${st.lives}`); K.kidCard(ctx, 50, 90, W - 100, 130, '#ffffff'); centerText(ctx, q.prompt, 155, 24, '#2b3f6b');
+    g.render = (ctx) => { K.kidBg(ctx, 5); K.kidTitle(ctx, '字母小火车', `答对 ${st.correct}   ♥ ${st.lives}`); K.kidQuestion(ctx, '字母小火车', q.prompt, 5, 90, 130);
       q.opts.forEach((v, i) => K.kidButton(ctx, 60 + (i % 2) * 260, 280 + Math.floor(i / 2) * 85, 260, 70, v, K.BRIGHT[i % K.BRIGHT.length], 28));
       K.progress(ctx, st.correct, c.target || 8, '#b197fc'); };
   };
@@ -234,7 +235,7 @@
     g.onPointerDown = (x, y) => { if (st.end) return; for (let i = 0; i < 4; i++) if (rectHit(x, y, { x: 60 + (i % 2) * 265, y: 150 + Math.floor(i / 2) * 130, w: 240, h: 110 })) { step(g, c, st, i === q.ans); if (!st.end) ask(); return; } };
     g.update = () => tick(g, c, st);
     g.render = (ctx) => { K.kidBg(ctx, 4); K.kidTitle(ctx, '分类小达人', `答对 ${st.correct}   ♥ ${st.lives}`); centerText(ctx, q.prompt, 110, 22, '#2b3f6b');
-      q.list.forEach((v, i) => K.kidButton(ctx, 60 + (i % 2) * 265, 150 + Math.floor(i / 2) * 130, 240, 110, v, '#ffffff', 48, true));
+      q.list.forEach((v, i) => K.kidButton(ctx, 60 + (i % 2) * 265, 150 + Math.floor(i / 2) * 130, 240, 110, v, K.BRIGHT[(i * 2 + 1) % K.BRIGHT.length], 48, true));
       K.progress(ctx, st.correct, c.target || 8, '#ffa94d'); };
   };
 
@@ -307,7 +308,7 @@
       K.kidBg(ctx, Math.floor(g.time / 8)); K.kidTitle(ctx, '翻牌乐园', `翻牌 ${flips}   配对 ${matched.filter(Boolean).length / 2}/${total / 2}`);
       const s = Math.min(92, Math.floor(380 / cols)), ox = (W - cols * s) / 2, oy = 86;
       deck.forEach((v, i) => { const x = ox + (i % cols) * s, y = oy + Math.floor(i / cols) * s;
-        K.kidButton(ctx, x + 3, y + 3, s - 6, s - 6, open[i] || matched[i] ? v : '❔', matched[i] ? '#51cf66' : (open[i] ? '#4dabf7' : '#ffffff'), s * .42, true); });
+        K.kidButton(ctx, x + 3, y + 3, s - 6, s - 6, open[i] || matched[i] ? v : '❔', matched[i] ? '#51cf66' : (open[i] ? '#4dabf7' : K.BRIGHT[(i + 1) % K.BRIGHT.length]), s * .42, true); });
     };
   };
 
@@ -333,7 +334,7 @@
       K.kidBg(ctx, 2); K.kidTitle(ctx, '儿童拼图屋', `步数 ${moves}`);
       tiles.forEach((v, i) => {
         const x = ox + (i % n) * s, y = oy + Math.floor(i / n) * s;
-        fillRound(ctx, x + 2, y + 2, s - 4, s - 4, 10, (v % 2 ? '#eef4ff' : '#ffffff'), first === i ? '#ff6b6b' : '#c8d8f0', first === i ? 4 : 2);
+        K.kidCard(ctx, x + 2, y + 2, s - 4, s - 4, first === i ? '#fff0f3' : (v % 2 ? '#eef4ff' : '#ffffff'), first === i ? '#ff6b6b' : '#c8d8f0', 12, first === i ? 4 : 2);
         text(ctx, theme, x + s / 2, y + s / 2 - 6, s * .48);
         text(ctx, String(v + 1), x + s / 2, y + s - 20, 13, '#8fa2c4', 'center', '700');
       });
@@ -384,7 +385,9 @@
       K.kidBg(ctx, 3); K.kidTitle(ctx, '迷宫探险', `星星 ${3 - stars.length}/3   用时 ${(g.time - t0).toFixed(1)}s`);
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
         const X = ox + x * s, Y = oy + y * s;
-        fillRound(ctx, X + 1, Y + 1, s - 2, s - 2, 6, grid[y][x] ? '#8ecae6' : '#ffffff', '#d7e8f5');
+        fillRound(ctx, X + 1, Y + 3, s - 2, s - 2, 7, 'rgba(60,96,160,.12)');
+        fillRound(ctx, X + 1, Y + 1, s - 2, s - 2, 7, grid[y][x] ? '#8ecae6' : '#ffffff', '#d7e8f5', 1.5);
+        if (grid[y][x]) fillRound(ctx, X + 5, Y + 4, s - 10, Math.max(3, s * .18), 3, 'rgba(255,255,255,.45)');
       }
       stars.forEach(st => text(ctx, '⭐', ox + st.x * s + s / 2, oy + st.y * s + s / 2, s * .55));
       text(ctx, c.goal || '🎁', ox + goal.x * s + s / 2, oy + goal.y * s + s / 2, s * .6);

@@ -26,8 +26,11 @@
   }
   function optionCards(ctx, opts, y = 255, h = 72, color = '#4dabf7') {
     opts.forEach((v, i) => {
-      const x = 50 + (i % 2) * 275;
-      K.kidButton(ctx, x, y + Math.floor(i / 2) * (h + 14), 255, h, String(v), K.BRIGHT[i % K.BRIGHT.length], String(v).length > 6 ? 18 : 24);
+      const x = 50 + (i % 2) * 275, yy = y + Math.floor(i / 2) * (h + 14);
+      K.kidButton(ctx, x, yy, 255, h, String(v), K.BRIGHT[i % K.BRIGHT.length], String(v).length > 6 ? 18 : 24);
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.beginPath(); ctx.arc(x + 21, yy + 19, 12, 0, 7); ctx.fill();
+      text(ctx, 'ABCD'[i] || '★', x + 21, yy + 19, 12, K.BRIGHT[i % K.BRIGHT.length], 'center', '800');
     });
   }
   function optionHit(x, y, opts, y0 = 255, h = 72) {
@@ -44,8 +47,7 @@
     g.update = () => kidTimer(g, c, st);
     g.render = (ctx) => {
       K.kidBg(ctx); K.kidTitle(ctx, '数学小课堂', `答对 ${st.correct}   ♥ ${st.lives}${c.limit ? `   ⏱ ${Math.max(0, c.limit - (g.time - st.t0)).toFixed(0)}s` : ''}`);
-      K.kidCard(ctx, 60, 90, W - 120, 125, '#ffffff');
-      centerText(ctx, q.q, 152, 42, '#2b3f6b');
+      K.kidQuestion(ctx, '数学小课堂', q.q, 0, 90, 125);
       optionCards(ctx, q.choices);
       K.progress(ctx, st.correct, c.target || 8);
     };
@@ -78,6 +80,7 @@
       K.kidCard(ctx, 70, 88, W - 140, 140, '#ffffff');
       centerText(ctx, q.q, 145, 34, '#2b3f6b');
       text(ctx, input + '▌', W / 2, 205, 28, '#4dabf7', 'center', '800');
+      K.mascot(ctx, W - 98, 155, null, .65);
       for (let n = 0; n <= 9; n++) K.kidButton(ctx, 110 + (n % 5) * 86, 265 + Math.floor(n / 5) * 76, 76, 64, String(n), K.BRIGHT[(n + 2) % K.BRIGHT.length], 26);
       K.kidButton(ctx, 110, 417, 162, 44, '⌫ 删除', '#adb5bd', 17);
       K.kidButton(ctx, 292, 417, 236, 44, '✓ 提交答案', '#51cf66', 18);
@@ -176,7 +179,7 @@
     g.setup = () => { st = kidState(g, c); g.setScore(0); ask(); };
     g.onPointerDown = (x, y) => { if (st.end) return; const i = optionHit(x, y, q.choices); if (i >= 0) { kidStep(g, c, st, q.choices[i] === q.correct); if (!st.end) ask(); } };
     g.update = () => kidTimer(g, c, st);
-    g.render = (ctx) => { K.kidBg(ctx, 2); K.kidTitle(ctx, '拼音小课堂', `答对 ${st.correct}   ♥ ${st.lives}`); K.kidCard(ctx, 50, 92, W - 100, 125, '#ffffff'); centerText(ctx, q.prompt, 155, 26, '#2b3f6b'); optionCards(ctx, q.choices); K.progress(ctx, st.correct, c.target || 8, '#b197fc'); };
+    g.render = (ctx) => { K.kidBg(ctx, 2); K.kidTitle(ctx, '拼音小课堂', `答对 ${st.correct}   ♥ ${st.lives}`); K.kidQuestion(ctx, '拼音小课堂', q.prompt, 2, 92, 125); optionCards(ctx, q.choices); K.progress(ctx, st.correct, c.target || 8, '#b197fc'); };
   };
 
   /* k-hanzi: 识字小能手 */
@@ -200,7 +203,7 @@
     g.setup = () => { st = kidState(g, c); g.setScore(0); ask(); };
     g.onPointerDown = (x, y) => { if (st.end) return; const i = optionHit(x, y, q.choices); if (i >= 0) { kidStep(g, c, st, q.choices[i] === q.correct); if (!st.end) ask(); } };
     g.update = () => kidTimer(g, c, st);
-    g.render = (ctx) => { K.kidBg(ctx, 4); K.kidTitle(ctx, '识字小能手', `答对 ${st.correct}   ♥ ${st.lives}`); K.kidCard(ctx, 50, 92, W - 100, 125, '#ffffff'); centerText(ctx, q.prompt, 155, 28, '#2b3f6b'); optionCards(ctx, q.choices); K.progress(ctx, st.correct, c.target || 8, '#f06595'); };
+    g.render = (ctx) => { K.kidBg(ctx, 4); K.kidTitle(ctx, '识字小能手', `答对 ${st.correct}   ♥ ${st.lives}`); K.kidQuestion(ctx, '识字小能手', q.prompt, 4, 92, 125); optionCards(ctx, q.choices); K.progress(ctx, st.correct, c.target || 8, '#f06595'); };
   };
 
   /* k-antonym: 反义词与词语规律 */
@@ -219,7 +222,7 @@
     g.setup = () => { st = kidState(g, c); g.setScore(0); ask(); };
     g.onPointerDown = (x, y) => { if (st.end) return; const i = optionHit(x, y, q.choices); if (i >= 0) { kidStep(g, c, st, q.choices[i] === q.correct); if (!st.end) ask(); } };
     g.update = () => kidTimer(g, c, st);
-    g.render = (ctx) => { K.kidBg(ctx, 0); K.kidTitle(ctx, '反义词与规律', `答对 ${st.correct}   ♥ ${st.lives}`); K.kidCard(ctx, 50, 92, W - 100, 125, '#ffffff'); centerText(ctx, q.prompt, 155, 28, '#2b3f6b'); optionCards(ctx, q.choices); K.progress(ctx, st.correct, c.target || 8, '#ffa94d'); };
+    g.render = (ctx) => { K.kidBg(ctx, 0); K.kidTitle(ctx, '反义词与规律', `答对 ${st.correct}   ♥ ${st.lives}`); K.kidQuestion(ctx, '反义词与规律', q.prompt, 0, 92, 125); optionCards(ctx, q.choices); K.progress(ctx, st.correct, c.target || 8, '#ffa94d'); };
   };
 
   /* k-wordbuild: 点击字卡组成词语/成语 */
@@ -271,6 +274,7 @@
       K.kidCard(ctx, 50, 90, W - 100, 130, '#ffffff');
       centerText(ctx, `把字卡排成正确词语`, 135, 20, '#2b3f6b');
       centerText(ctx, q.picked.map(k => q.letters[k]).join(' ') || '□ □ □', 185, 30, '#4dabf7');
+      K.mascot(ctx, W - 92, 156, null, .68);
       const n = q.letters.length, bw = 84, gap = 12, sx = (W - (n * bw + (n - 1) * gap)) / 2;
       q.letters.forEach((ch, i) => K.kidButton(ctx, sx + i * (bw + gap), 270, bw, 74, q.picked.includes(i) ? '' : ch, K.BRIGHT[i % K.BRIGHT.length], 32, !q.picked.includes(i)));
       K.kidButton(ctx, 250, 370, 140, 42, '重选', '#adb5bd', 16);
@@ -289,6 +293,6 @@
     g.setup = () => { st = kidState(g, c); g.setScore(0); ask(); };
     g.onPointerDown = (x, y) => { if (st.end) return; const i = optionHit(x, y, q.choices); if (i >= 0) { kidStep(g, c, st, q.choices[i] === q.correct); if (!st.end) ask(); } };
     g.update = () => kidTimer(g, c, st);
-    g.render = (ctx) => { K.kidBg(ctx, 2); K.kidTitle(ctx, '英语选择乐园', `答对 ${st.correct}   ♥ ${st.lives}`); K.kidCard(ctx, 50, 92, W - 100, 125, '#ffffff'); centerText(ctx, q.prompt, 155, 28, '#2b3f6b'); optionCards(ctx, q.choices); K.progress(ctx, st.correct, c.target || 8, '#4dabf7'); };
+    g.render = (ctx) => { K.kidBg(ctx, 2); K.kidTitle(ctx, '英语选择乐园', `答对 ${st.correct}   ♥ ${st.lives}`); K.kidQuestion(ctx, '英语选择乐园', q.prompt, 2, 92, 125); optionCards(ctx, q.choices); K.progress(ctx, st.correct, c.target || 8, '#4dabf7'); };
   };
 })();

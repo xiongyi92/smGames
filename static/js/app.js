@@ -58,6 +58,7 @@
   }
 
   function renderTabs() {
+    document.body.classList.toggle('kids-hub', state.group === 'kids');
     $('categoryTabs').innerHTML = GROUPS.map((grp) => {
       const count = grp.id === 'favorites' ? state.favorites.length
         : grp.cats ? state.games.filter(g => grp.cats.includes(g.category)).length : state.games.length;
@@ -154,6 +155,7 @@
     if (!game) return;
     state.current = id;
     $('hubView').hidden = true; $('playView').hidden = false;
+    document.body.classList.toggle('kids-mode', KIDS.includes(game.category));
     $('playIcon').textContent = game.icon;
     $('playName').textContent = game.name;
     $('playEn').textContent = game.en + ' · ' + (CAT_NAMES[game.category] || game.category);
@@ -202,6 +204,7 @@
   function backToHub() {
     if (state.instance) { state.instance.dispose(); state.instance = null; }
     state.current = null;
+    document.body.classList.remove('kids-mode');
     $('playView').hidden = true; $('hubView').hidden = false;
     renderTabs(); renderSubTabs(); renderGrid();
     window.scrollTo({ top: 0, behavior: 'smooth' });
