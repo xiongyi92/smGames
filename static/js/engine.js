@@ -154,6 +154,7 @@ window.SM = (function () {
       this.mouse = { x: W / 2, y: H / 2, down: false };
       this.score = 0;
       this.time = 0;
+      this.difficulty = difficulty;
       this.ended = false;
       this.running = false;
       this._raf = 0;
@@ -187,7 +188,7 @@ window.SM = (function () {
       const dt = clamp((now - this._last) / 1000, 0, 0.05);
       this._last = now;
       this.time += dt;
-      this.update(dt);
+      this.update(dt * DIFF_DT[difficulty] || dt);
       this.render(this.ctx);
       this.just.clear();
       if (this.running) this._raf = requestAnimationFrame((t) => this._loop(t));
@@ -255,12 +256,61 @@ window.SM = (function () {
   function has(id) { return !!registry[id]; }
   function ids() { return Object.keys(registry); }
   const Ext = Object.create(null);
+
+  /* 难度系统：全局三档，作用于所有 1060 款游戏 */
+  const DIFFS = ['easy', 'normal', 'hard'];
+  const DIFF_LABEL = { easy: '简单', normal: '普通', hard: '困难' };
+  const DIFF_DT = { easy: 0.72, normal: 1, hard: 1.3 };
+  let difficulty = 'normal';
+  function setDifficulty(level) { if (DIFFS.includes(level)) difficulty = level; return difficulty; }
+  function getDifficulty() { return difficulty; }
+  function getDifficultyLabel() { return DIFF_LABEL[difficulty]; }
+
+  function applyDifficulty(src, engine = '') {
+    const c = Object.assign({}, src || {});
+    if (difficulty === 'normal') return c;
+    const easy = difficulty === 'easy';
+    const scale = (k, fn) => { if (typeof c[k] === 'number') c[k] = fn(c[k]); };
+    const isKids = engine.startsWith('k-');
+
+    // 运动速度、刷新频率、风力
+    ['speed', 'rate', 'bpm', 'wind', 'vy'].forEach(k => scale(k, v => +(v * (easy ? 0.76 : 1.28)).toFixed(3)));
+    // 观察/预览窗口与判定区
+    ['showTime', 'preview'].forEach(k => scale(k, v => +(v * (easy ? 1.45 : 0.72)).toFixed(3)));
+    scale('zone', v => Math.round(v * (easy ? 1.35 : 0.7)));
+    scale('turns', v => clamp(v + (easy ? 1 : -1), 1, 3));
+    // 限时与生命
+    ['limit', 'duration'].forEach(k => scale(k, v => Math.round(v * (easy ? 1.4 : 0.76))));
+    scale('lives', v => easy ? v + 2 : Math.max(1, v - 1));
+    // 目标量：按引擎语义区分
+    if (engine === 'g-stack') scale('goal', v => Math.max(4, Math.round(v + (easy ? -3 : 3))));
+    else scale('goal', v => Math.round(v * (easy ? 1.4 : 0.76)));
+    scale('distance', v => Math.round(v * (easy ? 0.7 : 1.3)));
+    if (engine === 'g-match3') { scale('target', v => Math.round(v * (easy ? 0.7 : 1.3))); scale('moves', v => v + (easy ? 8 : -5)); }
+    else if (engine === 'g-merge') scale('moves', v => v ? v + (easy ? 15 : -10) : 0);
+    else {
+      ['moves', 'shots', 'retries'].forEach(k => scale(k, v => Math.max(1, Math.round(v * (easy ? 1.3 : 0.8)))));
+      if (isKids || ['g-quiz', 'g-stroop', 'g-word'].includes(engine)) {
+        scale('target', v => Math.max(3, Math.round(v * (easy ? 0.75 : 1.3))));
+        scale('count', v => Math.max(3, Math.round(v * (easy ? 0.75 : 1.3))));
+      }
+    }
+    ['rounds', 'beats'].forEach(k => scale(k, v => Math.max(3, Math.round(v * (easy ? 0.8 : 1.2)))));
+    // 雷数、障碍与收集数量
+    scale('mines', v => clamp(Math.round(v + (easy ? -3 : 3)), 3, 30));
+    ['obstacles', 'walls', 'keys', 'stars'].forEach(k => scale(k, v => Math.max(0, Math.round(v + (easy ? -1 : 2)))));
+    scale('maxSteps', v => Math.max(4, Math.round(v + (easy ? 4 : -2))));
+    if (engine === 'g-nrow') c.ai = easy ? 'greedy' : 'strong';
+    if ('hint' in c) c.hint = easy;
+    return c;
+  }
+
   function registerDynamic(catalog) {
     let n = 0;
     for (const item of catalog) {
       if (item.engine && Ext[item.engine] && !registry[item.id]) {
-        const fn = Ext[item.engine], cfg = item.cfg || {};
-        register(item.id, (g) => fn(g, cfg));
+        const fn = Ext[item.engine], cfg = item.cfg || {}, engine = item.engine;
+        register(item.id, (g) => fn(g, applyDifficulty(cfg, engine)));
         n++;
       }
     }
@@ -269,6 +319,7 @@ window.SM = (function () {
 
   return {
     W, H, C, COLORS, Game, Particles, Ext, registerDynamic,
+    DIFFS, DIFF_LABEL, setDifficulty, getDifficulty, getDifficultyLabel, applyDifficulty,
     register, create, has, ids, sound, setMuted: (m) => { muted = m; }, isMuted: () => muted,
     rand, randInt, choice, shuffle, clamp, lerp, dist,
     rectHit, circleHit, rectOverlap, roundRect, fillRound, text, centerText, fillBg, button,

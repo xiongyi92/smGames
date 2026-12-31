@@ -168,6 +168,11 @@ main { max-width: 1400px; margin: 0 auto; padding: 28px clamp(18px, 4vw, 52px) 6
 .card-tag { padding: 3px 8px; border-radius: 6px; background: rgba(255, 255, 255, .06); }
 .card-score { color: var(--gold); font-weight: 700; }
 .stars { color: var(--gold); letter-spacing: 1px; }
+.card-diff { margin-top: -2px; }
+.diff-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+.diff-badge.d-easy { color: #06d6a0; background: rgba(6, 214, 160, .12); }
+.diff-badge.d-normal { color: #ffd166; background: rgba(255, 209, 102, .12); }
+.diff-badge.d-hard { color: #ef476f; background: rgba(239, 71, 111, .14); }
 .empty { text-align: center; padding: 70px 0; color: var(--dim); font-size: 15px; }
 
 /* 游戏游玩视图 */
@@ -184,6 +189,18 @@ main { max-width: 1400px; margin: 0 auto; padding: 28px clamp(18px, 4vw, 52px) 6
 .play-title h2 { margin: 0; font-size: 20px; }
 .play-title small { color: var(--dim); font-size: 12px; }
 .play-hud { display: flex; align-items: center; gap: 9px; }
+.diff-switch {
+  display: flex; padding: 3px; gap: 2px; border-radius: 11px;
+  background: var(--surface-2); border: 1px solid var(--line);
+}
+.diff-switch button {
+  border: 0; background: transparent; color: var(--dim); cursor: pointer;
+  padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; transition: all .15s;
+}
+.diff-switch button:hover { color: var(--text); }
+.diff-switch button.active { color: #08101f; background: var(--gold); box-shadow: 0 2px 10px rgba(255, 209, 102, .28); }
+.diff-switch button[data-diff="hard"].active { background: var(--red); color: #fff; }
+.diff-switch button[data-diff="easy"].active { background: var(--green); color: #07131f; }
 .hud-box {
   min-width: 78px; padding: 6px 14px; border-radius: 11px; text-align: center;
   background: var(--surface-2); border: 1px solid var(--line);

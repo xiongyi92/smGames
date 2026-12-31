@@ -102,6 +102,7 @@
         <span class="card-tag">${CAT_NAMES[g.category] || g.category} · <span class="stars">${stars(g.difficulty)}</span></span>
         <span class="card-score">${best ? '🏆 ' + best : plays ? '已玩 ' + plays + ' 次' : 'NEW'}</span>
       </div>
+      <div class="card-diff"><span class="diff-badge d-${SM.getDifficulty()}">难度：${SM.getDifficultyLabel()}</span></div>
     </article>`;
   }
 
@@ -128,7 +129,7 @@
   function renderGrid() {
     const list = visibleGames();
     const slice = list.slice(0, state.shown);
-    $('resultLine').textContent = `共 ${list.length} 款游戏，当前展示 ${slice.length} 款${state.query ? '（搜索：' + state.query + '）' : ''}`;
+    $('resultLine').textContent = `共 ${list.length} 款游戏，当前展示 ${slice.length} 款 · 难度：${SM.getDifficultyLabel()}${state.query ? '（搜索：' + state.query + '）' : ''}`;
     $('emptyState').hidden = list.length > 0;
     $('gameGrid').innerHTML = slice.map(cardHTML).join('');
     $('loadMore').hidden = slice.length >= list.length;
@@ -229,7 +230,25 @@
     });
   }
 
+  function syncDifficultyUI() {
+    const level = SM.getDifficulty();
+    $('diffSwitch').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.diff === level));
+  }
+
   function bindGlobal() {
+    $('diffSwitch').querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        const level = b.dataset.diff;
+        if (SM.getDifficulty() === level) return;
+        SM.setDifficulty(level);
+        try { localStorage.setItem('smgames_difficulty', level); } catch (_) {}
+        syncDifficultyUI(); renderGrid();
+        if (state.current) {
+          launchGame(state.current);
+          setHint(`已切换为「${SM.getDifficultyLabel()}」难度，本局重新开始`);
+        }
+      };
+    });
     $('brandHome').onclick = backToHub;
     $('backBtn').onclick = backToHub;
     $('resultBackBtn').onclick = backToHub;
@@ -269,6 +288,8 @@
 
   async function init() {
     bindGlobal();
+    try { const saved = localStorage.getItem('smgames_difficulty'); if (saved) SM.setDifficulty(saved); } catch (_) {}
+    syncDifficultyUI();
     try {
       const [catalog, store] = await Promise.all([api('/api/games'), api('/api/scores')]);
       state.games = catalog.games;
