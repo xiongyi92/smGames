@@ -160,13 +160,27 @@
     $('playName').textContent = game.name;
     $('playEn').textContent = game.en + ' · ' + (CAT_NAMES[game.category] || game.category);
     $('playControls').textContent = game.controls;
-    $('playDesc').textContent = game.desc;
     $('resultOverlay').hidden = true;
     $('hudScore').textContent = '0';
     $('hudBest').textContent = state.scores[id] || 0;
     updateFavButton(); setHint('准备就绪，开始吧！');
     launchGame(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderRulesDetail(r) {
+    const row = (label, val, icon = '') => val
+      ? `<div class="rule-row"><span class="rule-key">${icon} ${label}</span><span class="rule-val">${esc(val)}</span></div>` : '';
+    const steps = (r.steps || []).map((s, i) => `<li><b>${i + 1}</b>${esc(s)}</li>`).join('');
+    $('rulesDetail').innerHTML = `
+      <p class="rule-goal">🎯 ${esc(r.goal)}</p>
+      ${steps ? `<ol class="rule-steps">${steps}</ol>` : ''}
+      ${row('操作', r.controls, '🕹')}
+      ${row('得分', r.scoring, '⭐')}
+      ${row('通关', r.win, '🏆')}
+      ${row('失败', r.lose, '💔')}
+      ${row('难度', r.diffTip, '⚙️')}
+      ${row('小贴士', r.tip, '💡')}`;
   }
 
   function launchGame(id) {
@@ -181,6 +195,12 @@
         onHint: (msg) => setHint(msg),
         onFinish: (score, win, msg) => onGameFinish(id, score, win, msg),
       });
+      const game = state.games.find(g => g.id === id);
+      if (game && SM.Rules) {
+        const rules = SM.Rules.forGame(game, SM.getDifficulty());
+        state.instance.setRules(rules);
+        renderRulesDetail(rules);
+      }
       state.instance.start();
     } catch (err) { console.error(err); setHint('启动失败：' + err.message); }
   }
@@ -255,6 +275,7 @@
     $('brandHome').onclick = backToHub;
     $('backBtn').onclick = backToHub;
     $('resultBackBtn').onclick = backToHub;
+    $('rulesBtn').onclick = () => { if (state.instance) state.instance.toggleRules(); };
     $('restartBtn').onclick = () => state.current && launchGame(state.current);
     $('againBtn').onclick = () => state.current && launchGame(state.current);
     $('muteBtn').onclick = () => { SM.setMuted(!SM.isMuted()); $('muteBtn').textContent = SM.isMuted() ? '🔇' : '🔊'; };
@@ -274,7 +295,10 @@
       if (!state.current || typing) return;
       const k = SM.normKey(e);
       if (['left', 'right', 'up', 'down', 'space'].includes(k)) e.preventDefault();
-      if (k === 'esc') { backToHub(); return; }
+      if (k === 'esc') {
+        if (state.instance && state.instance._rulesOpen) { state.instance.hideRules(); return; }
+        backToHub(); return;
+      }
       if (k === 'r' && !e.repeat) { launchGame(state.current); return; }
       if (k === 'm' && !e.repeat) { $('muteBtn').click(); return; }
       if (!$('resultOverlay').hidden) return;

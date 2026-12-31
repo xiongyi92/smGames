@@ -101,6 +101,20 @@ window.SM = (function () {
     text(ctx, label, x + w / 2, y + h / 2, opts.size || 16,
       opts.textColor || (active ? '#09101e' : C.dim), 'center', '700');
   }
+  function wrapLines(ctx, str, maxW, size) {
+    const s = String(str || '');
+    ctx.font = `600 ${size}px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif`;
+    const lines = [];
+    let cur = '';
+    const width = (t) => { try { return ctx.measureText(t).width; } catch (_) { return t.length * size; } };
+    for (const ch of s) {
+      if (ch === '\n') { lines.push(cur); cur = ''; continue; }
+      if (cur && width(cur + ch) > maxW) { lines.push(cur); cur = ch; }
+      else cur += ch;
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
   function formatTime(sec) {
     const s = Math.max(0, sec);
     return s >= 60 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : `${s.toFixed(1)}s`;
@@ -185,6 +199,8 @@ window.SM = (function () {
       this._dpr = 1;
       this._fx = null;
       this._fxTimer = 0;
+      this.rules = null;
+      this._rulesOpen = false;
     }
     // 子类覆写
     setup() {}
@@ -204,6 +220,7 @@ window.SM = (function () {
       this.canvas.height = H * dpr;
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       this.setup();
+      this._rulesOpen = !!this.rules;
       this.running = true;
       this._last = performance.now();
       this._loop(this._last);
@@ -217,6 +234,7 @@ window.SM = (function () {
       this.update(dt * DIFF_DT[difficulty] || dt);
       this.render(this.ctx);
       this._renderFx(this.ctx);
+      this._renderRules(this.ctx);
       this.just.clear();
       if (this.running) this._raf = requestAnimationFrame((t) => this._loop(t));
     }
@@ -247,7 +265,51 @@ window.SM = (function () {
     }
     addScore(v) { this.setScore(this.score + v); }
     hint(msg) { if (this.hooks.onHint) this.hooks.onHint(msg); }
+    setRules(rules) { this.rules = rules || null; this._rulesOpen = !!rules && this.running; }
+    showRules() { if (this.rules) this._rulesOpen = true; }
+    hideRules() { this._rulesOpen = false; }
+    toggleRules() { if (!this.rules) return false; this._rulesOpen = !this._rulesOpen; return this._rulesOpen; }
     beep(freq, dur, type, vol, delay) { sound(freq, dur, type, vol, delay); }
+
+    /* 开局/随时查看的详细规则卡 */
+    _renderRules(ctx) {
+      if (!this._rulesOpen || !this.rules) return;
+      const r = this.rules;
+      const kids = !!r.kids;
+      ctx.save();
+      ctx.fillStyle = kids ? 'rgba(43, 63, 107, .48)' : 'rgba(6, 10, 22, .76)';
+      ctx.fillRect(0, 0, W, H);
+      const x = 38, y = 24, w = W - 76, h = H - 48;
+      fillRound(ctx, x + 3, y + 6, w, h, 22, 'rgba(20, 40, 80, .28)');
+      fillRound(ctx, x, y, w, h, 22, kids ? '#fffdf5' : '#16203a', kids ? '#ffd43b' : '#4cc9f0', 3);
+      fillRound(ctx, x + 12, y + 12, w - 24, 50, 16, kids ? '#ffd43b' : '#22315a');
+      if (kids && SM.Kids && SM.Kids.mascot) SM.Kids.mascot(ctx, x + 42, y + 37, 'happy', .55);
+      text(ctx, `${r.icon || '🎮'} ${r.name}`, kids ? x + 72 : x + 28, y + 37, 18,
+        kids ? '#2b3f6b' : '#eaf0ff', 'left', '800');
+      text(ctx, '游戏规则', x + w - 28, y + 37, 14, kids ? '#7a4b00' : '#ffd166', 'right', '800');
+      let cy = y + 80;
+      const goalLines = wrapLines(ctx, '🎯 目标：' + r.goal, w - 48, 15).slice(0, 2);
+      goalLines.forEach((ln, i) => text(ctx, ln, x + 24, cy + i * 21, 15, kids ? '#2b3f6b' : '#eaf0ff', 'left', '700'));
+      cy += goalLines.length * 21 + 10;
+      (r.steps || []).slice(0, 4).forEach((s, i) => {
+        const bx = x + 26;
+        ctx.fillStyle = kids && SM.Kids ? SM.Kids.BRIGHT[i % SM.Kids.BRIGHT.length] : C.accent;
+        ctx.beginPath(); ctx.arc(bx, cy, 10, 0, Math.PI * 2); ctx.fill();
+        text(ctx, String(i + 1), bx, cy, 11, '#ffffff', 'center', '800');
+        const lines = wrapLines(ctx, s, w - 84, 14).slice(0, 2);
+        lines.forEach((ln, k) => text(ctx, ln, x + 46, cy + k * 18, 14, kids ? '#42557c' : '#c6d4f2', 'left', '600'));
+        cy += Math.max(1, lines.length) * 18 + 8;
+      });
+      const infoLines = wrapLines(ctx, `🕹 ${r.controls}  |  🏆 ${r.win}`, w - 48, 12).slice(0, 2);
+      infoLines.forEach((ln, i) => text(ctx, ln, x + 24, cy + i * 17, 12, kids ? '#62779f' : '#9db0d6', 'left', '600'));
+      cy += infoLines.length * 17 + 6;
+      text(ctx, r.diffTip || '', x + 24, Math.min(cy + 6, y + h - 76), 12, kids ? '#e8590c' : '#ffd166', 'left', '700');
+      const bw = 228, bh = 42, bx = (W - bw) / 2, by = y + h - 58;
+      fillRound(ctx, bx + 1, by + 5, bw, bh, 14, kids ? '#e8590c' : '#176986');
+      fillRound(ctx, bx, by, bw, bh, 14, kids ? '#ff922b' : C.accent);
+      text(ctx, kids ? '我知道啦，开始玩！▶' : '知道了，开始游戏 ▶', W / 2, by + bh / 2 + 1, 16, '#ffffff', 'center', '800');
+      ctx.restore();
+    }
 
     /* 触发答对庆祝动效：彩带礼花 + 星芒 + 扩散光环 + 浮字 + 连击徽章 + 和弦 */
     celebrate(opts = {}) {
@@ -449,6 +511,10 @@ window.SM = (function () {
       this._doFinish(win, msg);
     }
     keyDown(k, e) {
+      if (this._rulesOpen) {
+        if (k === 'enter' || k === 'space' || k === 'esc') { this._rulesOpen = false; this.beep(680, 0.08, 'triangle'); }
+        return;
+      }
       if (this.ended || (this._fx && this._fx.active && this._fx.lock)) return;
       if (!this.keys.has(k)) this.just.add(k);
       this.keys.add(k);
@@ -459,6 +525,13 @@ window.SM = (function () {
       this.onKeyUp(k, e);
     }
     pointer(type, x, y, btn = 0) {
+      if (this._rulesOpen) {
+        if (type === 'down' && Math.abs(x - W / 2) <= 114 && y >= H - 90 && y <= H - 34) {
+          this._rulesOpen = false;
+          this.beep(680, 0.08, 'triangle');
+        }
+        return;
+      }
       if (this.ended || (this._fx && this._fx.active && this._fx.lock)) return;
       this.mouse.x = x; this.mouse.y = y;
       if (type === 'down') { this.mouse.down = true; this.onPointerDown(x, y, btn); }

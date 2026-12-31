@@ -359,3 +359,38 @@ body.kids-mode .result-card .btn-primary {
 body.kids-mode .side-block { background: rgba(30, 42, 72, .82); }
 body.kids-mode .side-block h4 { color: #ffd43b; }
 body.kids-mode .hint-text { color: #7ee8c0 !important; }
+
+/* ===== 详细游戏规则面板 ===== */
+.rules-btn {
+  font-size: 13px; font-weight: 700; padding: 0 13px;
+  border-color: rgba(255, 209, 102, .45); color: var(--gold);
+}
+.rules-btn:hover { border-color: var(--gold); background: rgba(255, 209, 102, .12); }
+body.kids-mode .rules-btn { color: #ffe066; border-color: rgba(255, 224, 102, .6); }
+.rules-panel { border-color: rgba(76, 201, 240, .3); }
+.rules-panel h4 { font-size: 14px; }
+.rule-goal {
+  margin: 0 0 10px !important; font-size: 13px !important; line-height: 1.6 !important;
+  color: var(--text) !important; font-weight: 600;
+}
+.rule-steps {
+  margin: 0 0 10px; padding: 0; list-style: none;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.rule-steps li {
+  display: flex; align-items: flex-start; gap: 7px;
+  font-size: 12.5px; line-height: 1.5; color: var(--dim);
+}
+.rule-steps li b {
+  flex: none; width: 18px; height: 18px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 11px;
+  background: var(--accent); color: #08101f; margin-top: 1px;
+}
+.rule-row {
+  padding: 6px 0; border-top: 1px dashed var(--line);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.rule-key { font-size: 11px; color: var(--accent); font-weight: 700; }
+.rule-val { font-size: 12px; color: var(--dim); line-height: 1.55; }
+body.kids-mode .rule-steps li b { background: #ffd43b; color: #2b3f6b; }
+body.kids-mode .rule-key { color: #ffd43b; }

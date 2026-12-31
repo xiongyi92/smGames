@@ -69,6 +69,7 @@
         </div>
         <div class="hud-box"><span>得分</span><strong id="hudScore">0</strong></div>
         <div class="hud-box"><span>最高</span><strong id="hudBest">0</strong></div>
+        <button class="icon-btn rules-btn" id="rulesBtn" title="查看详细游戏规则">📖 规则</button>
         <button class="icon-btn" id="favPlayBtn" title="收藏">🤍</button>
         <button class="icon-btn" id="restartBtn" title="重新开始 (R)">🔄</button>
       </div>
@@ -92,13 +93,13 @@
         </div>
       </div>
       <aside class="play-side">
+        <div class="side-block rules-panel">
+          <h4>📖 详细游戏规则</h4>
+          <div id="rulesDetail"></div>
+        </div>
         <div class="side-block">
           <h4>操作说明</h4>
           <p id="playControls"></p>
-        </div>
-        <div class="side-block">
-          <h4>游戏简介</h4>
-          <p id="playDesc"></p>
         </div>
         <div class="side-block">
           <h4>实时提示</h4>
@@ -126,6 +127,7 @@
   <script src="/static/js/games/pack-reflex.js"></script>
   <script src="/static/js/games/pack-strategy.js"></script>
   <script src="/static/js/games/pack-casual.js"></script>
+  <script src="/static/js/rules.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>
