@@ -254,9 +254,21 @@ window.SM = (function () {
   }
   function has(id) { return !!registry[id]; }
   function ids() { return Object.keys(registry); }
+  const Ext = Object.create(null);
+  function registerDynamic(catalog) {
+    let n = 0;
+    for (const item of catalog) {
+      if (item.engine && Ext[item.engine] && !registry[item.id]) {
+        const fn = Ext[item.engine], cfg = item.cfg || {};
+        register(item.id, (g) => fn(g, cfg));
+        n++;
+      }
+    }
+    return n;
+  }
 
   return {
-    W, H, C, COLORS, Game, Particles,
+    W, H, C, COLORS, Game, Particles, Ext, registerDynamic,
     register, create, has, ids, sound, setMuted: (m) => { muted = m; }, isMuted: () => muted,
     rand, randInt, choice, shuffle, clamp, lerp, dist,
     rectHit, circleHit, rectOverlap, roundRect, fillRound, text, centerText, fillBg, button,

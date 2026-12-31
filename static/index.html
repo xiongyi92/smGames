@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>小金游戏厅 · 60 款小游戏合集</title>
+  <title>小金游戏厅 · 1060 款小游戏合集</title>
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
@@ -32,9 +32,9 @@
   <main id="hubView">
     <section class="hero">
       <div class="hero-copy">
-        <div class="hero-badge">✨ 精选合集 · 6 大分类 · 60 款独立小游戏</div>
+        <div class="hero-badge">✨ 1060 款游戏 · 60 经典 + 200 进阶 + 800 儿童专区</div>
         <h2>随时来一局，<span>快乐不设限</span></h2>
-        <p>动作、益智、记忆、反应、棋牌、休闲，全部零安装即开即玩，成绩自动保存在本地服务器。</p>
+        <p>动作、益智、记忆、反应、棋牌、休闲、进阶挑战与儿童启蒙，全部零安装即开即玩，成绩自动保存在本地服务器。</p>
       </div>
       <div class="hero-stats">
         <div class="hero-stat"><strong id="heroGames">60</strong><span>款游戏</span></div>
@@ -44,8 +44,10 @@
     </section>
 
     <nav class="tabs" id="categoryTabs"></nav>
+    <nav class="subtabs" id="subTabs" hidden></nav>
     <div class="result-line" id="resultLine"></div>
     <section class="grid" id="gameGrid"></section>
+    <div class="load-more-wrap"><button class="btn-primary" id="loadMore" hidden>加载更多</button></div>
     <div class="empty" id="emptyState" hidden>没有找到匹配的游戏，换个关键词试试吧～</div>
   </main>
 
@@ -108,6 +110,11 @@
   <footer class="footer">小金游戏厅 · 纯 HTML5 Canvas + Python 标准库，无需任何第三方依赖</footer>
 
   <script src="/static/js/engine.js"></script>
+  <script src="/static/js/ext/shared.js"></script>
+  <script src="/static/js/ext/general1.js"></script>
+  <script src="/static/js/ext/general2.js"></script>
+  <script src="/static/js/ext/kids1.js"></script>
+  <script src="/static/js/ext/kids2.js"></script>
   <script src="/static/js/games/pack-action.js"></script>
   <script src="/static/js/games/pack-puzzle.js"></script>
   <script src="/static/js/games/pack-memory.js"></script>

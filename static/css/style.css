@@ -112,6 +112,22 @@ main { max-width: 1400px; margin: 0 auto; padding: 28px clamp(18px, 4vw, 52px) 6
   box-shadow: 0 6px 20px rgba(76, 201, 240, .22);
 }
 .tab .num { opacity: .7; margin-left: 4px; font-size: 11px; }
+.tab-kids {
+  background: linear-gradient(90deg, #ffd166, #f78c6b);
+  color: #2a1706;
+}
+.subtabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
+.subtabs[hidden] { display: none; }
+.subtab {
+  border: 1px solid var(--line); background: rgba(20, 28, 48, .55); color: var(--dim);
+  padding: 6px 12px; border-radius: 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: all .16s;
+}
+.subtab:hover { color: var(--text); border-color: var(--line-strong); }
+.subtab.active { color: #08101f; border-color: transparent; background: #ffd166; }
+.subtab .num { opacity: .7; margin-left: 4px; font-size: 11px; }
+.load-more-wrap { text-align: center; padding: 26px 0 0; }
+.load-more-wrap [hidden] { display: none; }
 .result-line { font-size: 13px; color: var(--dim); margin-bottom: 16px; min-height: 20px; }
 
 .grid {

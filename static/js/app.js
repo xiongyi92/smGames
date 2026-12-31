@@ -1,28 +1,30 @@
-/* 平台主程序：大厅渲染、游戏生命周期、成绩与收藏持久化 */
+/* 平台主程序：1060 款游戏大厅、动态引擎注册、成绩与收藏持久化 */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const CATS = [
-    { id: 'all', name: '全部游戏', icon: '🎮' },
-    { id: 'action', name: '动作街机', icon: '🚀' },
-    { id: 'puzzle', name: '益智逻辑', icon: '🧩' },
-    { id: 'memory', name: '记忆脑力', icon: '🧠' },
-    { id: 'reflex', name: '反应挑战', icon: '⚡' },
-    { id: 'strategy', name: '棋牌策略', icon: '♟️' },
-    { id: 'casual', name: '休闲技巧', icon: '🎯' },
-    { id: 'favorites', name: '我的收藏', icon: '❤️' },
+  const CLASSIC = ['action', 'puzzle', 'memory', 'reflex', 'strategy', 'casual'];
+  const ADVANCE = ['advance', 'classic', 'brain'];
+  const KIDS = ['kids-math', 'kids-chinese', 'kids-english', 'kids-cognition', 'kids-play'];
+  const CAT_INFO = {
+    action: ['动作街机', '🚀'], puzzle: ['益智逻辑', '🧩'], memory: ['记忆脑力', '🧠'],
+    reflex: ['反应挑战', '⚡'], strategy: ['棋牌策略', '♟️'], casual: ['休闲技巧', '🎯'],
+    advance: ['进阶街机', '🚀'], classic: ['经典变奏', '🀄'], brain: ['脑力训练', '🧠'],
+    'kids-math': ['儿童数学', '🔢'], 'kids-chinese': ['儿童语文', '📖'], 'kids-english': ['儿童英语', '🔤'],
+    'kids-cognition': ['儿童认知', '🌈'], 'kids-play': ['儿童乐园', '🧸'],
+  };
+  const CAT_NAMES = Object.fromEntries(Object.entries(CAT_INFO).map(([k, v]) => [k, v[0]]));
+  const GROUPS = [
+    { id: 'all', name: '全部游戏', icon: '🎮', cats: null },
+    { id: 'classic', name: '经典 60', icon: '✨', cats: CLASSIC },
+    { id: 'advance', name: '进阶 200', icon: '🔥', cats: ADVANCE },
+    { id: 'kids', name: '儿童专区 800', icon: '🧸', cats: KIDS },
+    { id: 'favorites', name: '我的收藏', icon: '❤️', cats: null },
   ];
-  const CAT_NAMES = Object.fromEntries(CATS.map((c) => [c.id, c.name]));
+  const PAGE = 120;
 
   const state = {
-    games: [],
-    scores: {},
-    plays: {},
-    favorites: [],
-    totalPlays: 0,
-    filter: 'all',
-    query: '',
-    current: null,
-    instance: null,
+    games: [], scores: {}, plays: {}, favorites: [], totalPlays: 0,
+    group: 'all', filter: 'all', query: '', shown: PAGE,
+    current: null, instance: null,
   };
 
   async function api(path, opts) {
@@ -37,62 +39,81 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
   function stars(n) { return '★'.repeat(n) + '☆'.repeat(3 - n); }
+  function groupOf(cat) {
+    if (CLASSIC.includes(cat)) return 'classic';
+    if (ADVANCE.includes(cat)) return 'advance';
+    if (KIDS.includes(cat)) return 'kids';
+    return 'all';
+  }
 
   function visibleGames() {
     const q = state.query.trim().toLowerCase();
     return state.games.filter((g) => {
-      if (state.filter === 'favorites' && !state.favorites.includes(g.id)) return false;
-      if (state.filter !== 'all' && state.filter !== 'favorites' && g.category !== state.filter) return false;
+      if (state.group === 'favorites' && !state.favorites.includes(g.id)) return false;
+      if (state.group !== 'all' && state.group !== 'favorites' && groupOf(g.category) !== state.group) return false;
+      if (state.filter !== 'all' && g.category !== state.filter) return false;
       if (!q) return true;
       return (g.name + ' ' + g.en + ' ' + g.desc + ' ' + CAT_NAMES[g.category]).toLowerCase().includes(q);
     });
   }
 
   function renderTabs() {
-    $('categoryTabs').innerHTML = CATS.map((c) => {
-      let count = state.games.length;
-      if (c.id === 'favorites') count = state.favorites.length;
-      else if (c.id !== 'all') count = state.games.filter((g) => g.category === c.id).length;
-      return `<button class="tab ${state.filter === c.id ? 'active' : ''}" data-cat="${c.id}">${c.icon} ${c.name}<span class="num">${count}</span></button>`;
+    $('categoryTabs').innerHTML = GROUPS.map((grp) => {
+      const count = grp.id === 'favorites' ? state.favorites.length
+        : grp.cats ? state.games.filter(g => grp.cats.includes(g.category)).length : state.games.length;
+      const cls = `tab ${state.group === grp.id ? 'active' : ''} ${grp.id === 'kids' ? 'tab-kids' : ''}`;
+      return `<button class="${cls}" data-group="${grp.id}">${grp.icon} ${grp.name}<span class="num">${count}</span></button>`;
     }).join('');
     $('categoryTabs').querySelectorAll('.tab').forEach((b) => {
-      b.onclick = () => { state.filter = b.dataset.cat; renderTabs(); renderGrid(); };
+      b.onclick = () => {
+        state.group = b.dataset.group;
+        state.filter = 'all'; state.shown = PAGE;
+        renderTabs(); renderSubTabs(); renderGrid();
+      };
     });
   }
 
-  function renderGrid() {
-    const list = visibleGames();
-    $('resultLine').textContent = `当前显示 ${list.length} 款游戏${state.query ? '（搜索：' + state.query + '）' : ''}`;
-    $('emptyState').hidden = list.length > 0;
-    $('gameGrid').innerHTML = list.map((g) => {
-      const best = state.scores[g.id] || 0;
-      const plays = state.plays[g.id] || 0;
-      const fav = state.favorites.includes(g.id);
-      return `<article class="card" data-cat="${g.category}" data-id="${g.id}" tabindex="0">
-        <div class="card-top">
-          <div class="card-icon">${esc(g.icon)}</div>
-          <button class="fav-btn" data-fav="${g.id}" title="${fav ? '取消收藏' : '收藏'}">${fav ? '❤️' : '🤍'}</button>
-        </div>
-        <div><h3>${esc(g.name)}</h3><div class="card-en">${esc(g.en)}</div></div>
-        <div class="card-desc">${esc(g.desc)}</div>
-        <div class="card-meta">
-          <span class="card-tag">${CAT_NAMES[g.category] || g.category} · <span class="stars">${stars(g.difficulty)}</span></span>
-          <span class="card-score">${best ? '🏆 ' + best : plays ? '已玩 ' + plays + ' 次' : 'NEW'}</span>
-        </div>
-      </article>`;
+  function renderSubTabs() {
+    const grp = GROUPS.find(g => g.id === state.group);
+    const box = $('subTabs');
+    if (!grp || !grp.cats) { box.innerHTML = ''; box.hidden = true; return; }
+    box.hidden = false;
+    const items = [{ id: 'all', name: '全部子分类', icon: '🌐' }, ...grp.cats.map(c => ({ id: c, name: CAT_INFO[c][0], icon: CAT_INFO[c][1] }))];
+    box.innerHTML = items.map(c => {
+      const count = c.id === 'all' ? state.games.filter(g => grp.cats.includes(g.category)).length
+        : state.games.filter(g => g.category === c.id).length;
+      return `<button class="subtab ${state.filter === c.id ? 'active' : ''}" data-sub="${c.id}">${c.icon} ${c.name}<span class="num">${count}</span></button>`;
     }).join('');
+    box.querySelectorAll('.subtab').forEach(b => {
+      b.onclick = () => { state.filter = b.dataset.sub; state.shown = PAGE; renderSubTabs(); renderGrid(); };
+    });
+  }
+
+  function cardHTML(g) {
+    const best = state.scores[g.id] || 0, plays = state.plays[g.id] || 0, fav = state.favorites.includes(g.id);
+    return `<article class="card" data-cat="${g.category}" data-id="${g.id}" tabindex="0">
+      <div class="card-top">
+        <div class="card-icon">${esc(g.icon)}</div>
+        <button class="fav-btn" data-fav="${g.id}" title="${fav ? '取消收藏' : '收藏'}">${fav ? '❤️' : '🤍'}</button>
+      </div>
+      <div><h3>${esc(g.name)}</h3><div class="card-en">${esc(g.en)}</div></div>
+      <div class="card-desc">${esc(g.desc)}</div>
+      <div class="card-meta">
+        <span class="card-tag">${CAT_NAMES[g.category] || g.category} · <span class="stars">${stars(g.difficulty)}</span></span>
+        <span class="card-score">${best ? '🏆 ' + best : plays ? '已玩 ' + plays + ' 次' : 'NEW'}</span>
+      </div>
+    </article>`;
+  }
+
+  function bindCards() {
     $('gameGrid').querySelectorAll('.card').forEach((card) => {
-      card.onclick = (e) => {
-        if (e.target.closest('.fav-btn')) return;
-        openGame(card.dataset.id);
-      };
+      card.onclick = (e) => { if (e.target.closest('.fav-btn')) return; openGame(card.dataset.id); };
       card.onkeydown = (e) => { if (e.key === 'Enter') openGame(card.dataset.id); };
     });
     $('gameGrid').querySelectorAll('.fav-btn').forEach((btn) => {
       btn.onclick = async (e) => {
         e.stopPropagation();
-        const id = btn.dataset.fav;
-        const fav = !state.favorites.includes(id);
+        const id = btn.dataset.fav, fav = !state.favorites.includes(id);
         try {
           const r = await post('/api/favorites', { game_id: id, favorite: fav });
           state.favorites = r.favorites;
@@ -104,15 +125,24 @@
     });
   }
 
+  function renderGrid() {
+    const list = visibleGames();
+    const slice = list.slice(0, state.shown);
+    $('resultLine').textContent = `共 ${list.length} 款游戏，当前展示 ${slice.length} 款${state.query ? '（搜索：' + state.query + '）' : ''}`;
+    $('emptyState').hidden = list.length > 0;
+    $('gameGrid').innerHTML = slice.map(cardHTML).join('');
+    $('loadMore').hidden = slice.length >= list.length;
+    $('loadMore').textContent = `加载更多（剩余 ${list.length - slice.length} 款）`;
+    bindCards();
+  }
+
   function updateStatsUI() {
     $('heroGames').textContent = state.games.length;
     $('heroPlays').textContent = state.totalPlays;
     $('heroFavs').textContent = state.favorites.length;
     $('statPill').textContent = '🎮 ' + state.totalPlays;
   }
-
   function setHint(msg) { $('playHint').textContent = msg; }
-
   function updateFavButton() {
     if (!state.current) return;
     $('favPlayBtn').textContent = state.favorites.includes(state.current) ? '❤️' : '🤍';
@@ -122,18 +152,16 @@
     const game = state.games.find((g) => g.id === id);
     if (!game) return;
     state.current = id;
-    $('hubView').hidden = true;
-    $('playView').hidden = false;
+    $('hubView').hidden = true; $('playView').hidden = false;
     $('playIcon').textContent = game.icon;
     $('playName').textContent = game.name;
-    $('playEn').textContent = game.en + ' · ' + CAT_NAMES[game.category];
+    $('playEn').textContent = game.en + ' · ' + (CAT_NAMES[game.category] || game.category);
     $('playControls').textContent = game.controls;
     $('playDesc').textContent = game.desc;
     $('resultOverlay').hidden = true;
     $('hudScore').textContent = '0';
     $('hudBest').textContent = state.scores[id] || 0;
-    updateFavButton();
-    setHint('准备就绪，开始吧！');
+    updateFavButton(); setHint('准备就绪，开始吧！');
     launchGame(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -143,22 +171,15 @@
     $('resultOverlay').hidden = true;
     $('hudScore').textContent = '0';
     $('hudBest').textContent = state.scores[id] || 0;
-    const canvas = $('gameCanvas');
-    if (!SM.has(id)) {
-      setHint('游戏模块加载失败：' + id);
-      return;
-    }
+    if (!SM.has(id)) { setHint('游戏模块加载失败：' + id); return; }
     try {
-      state.instance = SM.create(id, canvas, {
+      state.instance = SM.create(id, $('gameCanvas'), {
         onScore: (v) => { $('hudScore').textContent = v; },
-        onHint: (msg) => { setHint(msg); },
+        onHint: (msg) => setHint(msg),
         onFinish: (score, win, msg) => onGameFinish(id, score, win, msg),
       });
       state.instance.start();
-    } catch (err) {
-      console.error(err);
-      setHint('启动失败：' + err.message);
-    }
+    } catch (err) { console.error(err); setHint('启动失败：' + err.message); }
   }
 
   async function onGameFinish(id, score, win, msg) {
@@ -170,34 +191,24 @@
     $('resultOverlay').hidden = false;
     try {
       const r = await post('/api/scores', { game_id: id, score });
-      state.scores[id] = r.best;
-      state.plays[id] = r.plays;
-      state.totalPlays += 1;
-      updateStatsUI();
-      $('hudBest').textContent = r.best;
+      state.scores[id] = r.best; state.plays[id] = r.plays; state.totalPlays += 1;
+      updateStatsUI(); $('hudBest').textContent = r.best;
       $('resultBest').textContent = r.is_new_best ? '🏆 新纪录！' : `历史最高 ${r.best}`;
       renderTabs(); renderGrid();
-    } catch (err) {
-      $('resultBest').textContent = '成绩同步失败';
-    }
+    } catch (_) { $('resultBest').textContent = '成绩同步失败'; }
   }
 
   function backToHub() {
     if (state.instance) { state.instance.dispose(); state.instance = null; }
     state.current = null;
-    $('playView').hidden = true;
-    $('hubView').hidden = false;
-    renderTabs(); renderGrid();
+    $('playView').hidden = true; $('hubView').hidden = false;
+    renderTabs(); renderSubTabs(); renderGrid();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function canvasPos(e) {
-    const canvas = $('gameCanvas');
-    const rect = canvas.getBoundingClientRect();
-    return {
-      x: (e.clientX - rect.left) * SM.W / rect.width,
-      y: (e.clientY - rect.top) * SM.H / rect.height,
-    };
+    const rect = $('gameCanvas').getBoundingClientRect();
+    return { x: (e.clientX - rect.left) * SM.W / rect.width, y: (e.clientY - rect.top) * SM.H / rect.height };
   }
 
   function bindCanvas() {
@@ -206,18 +217,15 @@
     canvas.addEventListener('pointerdown', (e) => {
       if (!state.instance) return;
       canvas.setPointerCapture?.(e.pointerId);
-      const p = canvasPos(e);
-      state.instance.pointer('down', p.x, p.y, e.button);
+      const p = canvasPos(e); state.instance.pointer('down', p.x, p.y, e.button);
     });
     canvas.addEventListener('pointermove', (e) => {
       if (!state.instance) return;
-      const p = canvasPos(e);
-      state.instance.pointer('move', p.x, p.y, e.button);
+      const p = canvasPos(e); state.instance.pointer('move', p.x, p.y, e.button);
     });
     window.addEventListener('pointerup', (e) => {
       if (!state.instance) return;
-      const p = canvasPos(e);
-      state.instance.pointer('up', p.x, p.y, e.button);
+      const p = canvasPos(e); state.instance.pointer('up', p.x, p.y, e.button);
     });
   }
 
@@ -227,34 +235,26 @@
     $('resultBackBtn').onclick = backToHub;
     $('restartBtn').onclick = () => state.current && launchGame(state.current);
     $('againBtn').onclick = () => state.current && launchGame(state.current);
-    $('muteBtn').onclick = () => {
-      SM.setMuted(!SM.isMuted());
-      $('muteBtn').textContent = SM.isMuted() ? '🔇' : '🔊';
-    };
+    $('muteBtn').onclick = () => { SM.setMuted(!SM.isMuted()); $('muteBtn').textContent = SM.isMuted() ? '🔇' : '🔊'; };
+    $('loadMore').onclick = () => { state.shown += PAGE; renderGrid(); };
     $('favPlayBtn').onclick = async () => {
       if (!state.current) return;
       const fav = !state.favorites.includes(state.current);
       try {
         const r = await post('/api/favorites', { game_id: state.current, favorite: fav });
-        state.favorites = r.favorites;
-        updateFavButton(); renderTabs(); renderGrid();
+        state.favorites = r.favorites; updateFavButton(); renderTabs(); renderGrid();
       } catch (_) {}
     };
-    $('searchInput').oninput = (e) => { state.query = e.target.value; renderGrid(); };
-    $('randomBtn').onclick = () => {
-      const list = visibleGames();
-      if (list.length) openGame(SM.choice(list).id);
-    };
+    $('searchInput').oninput = (e) => { state.query = e.target.value; state.shown = PAGE; renderGrid(); };
+    $('randomBtn').onclick = () => { const list = visibleGames(); if (list.length) openGame(SM.choice(list).id); };
     window.addEventListener('keydown', (e) => {
       const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
-      if (!state.current) return;
-      if (typing) return;
+      if (!state.current || typing) return;
       const k = SM.normKey(e);
       if (['left', 'right', 'up', 'down', 'space'].includes(k)) e.preventDefault();
       if (k === 'esc') { backToHub(); return; }
       if (k === 'r' && !e.repeat) { launchGame(state.current); return; }
       if (k === 'm' && !e.repeat) { $('muteBtn').click(); return; }
-      // 结算浮层出现后不再转发按键
       if (!$('resultOverlay').hidden) return;
       if (state.instance) state.instance.keyDown(k, e);
     });
@@ -263,9 +263,7 @@
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       state.instance.keyUp(SM.normKey(e), e);
     });
-    window.addEventListener('blur', () => {
-      if (state.instance) state.instance.keys.clear();
-    });
+    window.addEventListener('blur', () => { if (state.instance) state.instance.keys.clear(); });
     bindCanvas();
   }
 
@@ -274,18 +272,15 @@
     try {
       const [catalog, store] = await Promise.all([api('/api/games'), api('/api/scores')]);
       state.games = catalog.games;
-      state.scores = store.scores;
-      state.plays = store.plays;
-      state.favorites = store.favorites;
-      state.totalPlays = store.total_plays;
+      state.scores = store.scores; state.plays = store.plays;
+      state.favorites = store.favorites; state.totalPlays = store.total_plays;
+      const registered = SM.registerDynamic(state.games);
+      console.info(`已注册 ${registered} 款配置化游戏，总计 ${SM.ids().length} 款`);
     } catch (err) {
       console.error(err);
       $('resultLine').textContent = '无法连接后端服务，请以 python server.py 启动后再访问。';
     }
-    updateStatsUI();
-    renderTabs();
-    renderGrid();
+    updateStatsUI(); renderTabs(); renderSubTabs(); renderGrid();
   }
-
   document.addEventListener('DOMContentLoaded', init);
 })();
