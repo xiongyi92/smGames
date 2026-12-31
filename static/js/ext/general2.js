@@ -245,7 +245,7 @@
     function ask() { q = (B[c.bank] || B.math)(); }
     g.setup = () => { doneCnt = 0; correct = 0; streak = 0; t0 = g.time; ask(); g.setScore(0); };
     function answer(i) {
-      if (q.opts[i] === q.a) { correct++; streak++; g.addScore(20 + Math.min(streak, 5) * 5); SM.Kids.feedback(g, true, '回答正确！'); }
+      if (q.opts[i] === q.a) { correct++; streak++; g.addScore(20 + Math.min(streak, 5) * 5); SM.Kids.feedback(g, true, '回答正确！', streak); }
       else { streak = 0; SM.Kids.feedback(g, false, '正确答案：' + q.a); }
       doneCnt++;
       if (doneCnt >= (c.count || 10)) { g.finish(correct >= (c.count || 10) / 2, `答对 ${correct}/${doneCnt} 题`); return; }
@@ -506,7 +506,7 @@
       else if (c.mode === 'size') ok = i === sizeMode;
       else if (c.mode === 'direction') ok = ['上','下','左','右'][i] === dirIcon.replace('↑','上').replace('↓','下').replace('←','左').replace('→','右');
       else ok = (i === 0) === (num % 2 === 1);
-      if (ok) { correct++; g.addScore(20); SM.Kids.feedback(g, true); } else SM.Kids.feedback(g, false);
+      if (ok) { correct++; g.addScore(20); SM.Kids.feedback(g, true, '', correct); } else SM.Kids.feedback(g, false);
       ask();
       if (c.limit && g.time - t0 > c.limit) g.finish(correct >= 5, `答对 ${correct} 题`);
       else if (c.count && correct + 1 >= c.count && ok) g.finish(true, `完成 ${c.count} 题`);
@@ -552,7 +552,7 @@
       if (c.mode === 'category') ok = txt !== q.word;
       else if (c.mode === 'missing') ok = txt === input[0];
       else ok = txt === q.word;
-      if (ok) { correct++; g.addScore(25); SM.Kids.feedback(g, true, '正确！'); } else { SM.Kids.feedback(g, false, '正确答案：' + q.word); }
+      if (ok) { correct++; g.addScore(25); SM.Kids.feedback(g, true, '正确！', correct); } else { SM.Kids.feedback(g, false, '正确答案：' + q.word); }
       doneCnt++;
       if (doneCnt >= (c.count || 8)) g.finish(correct >= 3, `答对 ${correct}/${doneCnt} 题`);
       ask();

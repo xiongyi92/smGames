@@ -23,20 +23,21 @@ window.SM = (function () {
   let audioCtx = null;
   let muted = false;
 
-  function sound(freq = 440, dur = 0.08, type = 'sine', vol = 0.07) {
+  function sound(freq = 440, dur = 0.08, type = 'sine', vol = 0.07, delay = 0) {
     if (muted) return;
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t0 = audioCtx.currentTime + Math.max(0, delay);
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = type;
-      osc.frequency.setValueAtTime(Math.max(40, freq), audioCtx.currentTime);
-      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.frequency.setValueAtTime(Math.max(40, freq), t0);
+      gain.gain.setValueAtTime(vol, t0);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       osc.connect(gain).connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + dur + 0.01);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.01);
     } catch (_) { /* 忽略无音频设备 */ }
   }
 
@@ -105,6 +106,28 @@ window.SM = (function () {
     return s >= 60 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : `${s.toFixed(1)}s`;
   }
 
+  /* 儿童答对庆祝动效：彩带、星芒、光环、浮字、连击徽章 */
+  const FX_COLORS = ['#ff6b6b', '#ffd43b', '#51cf66', '#4dabf7', '#b197fc', '#f06595', '#20c997', '#ffa94d'];
+  function starPath(ctx, x, y, r, points = 5, inner = 0.44, rot = 0) {
+    ctx.beginPath();
+    for (let i = 0; i < points * 2; i++) {
+      const a = rot + i * Math.PI / points - Math.PI / 2;
+      const rr = i % 2 ? r * inner : r;
+      const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+  function makeGradient(ctx, kind, x1, y1, x2, y2, stops, fallback) {
+    try {
+      const g = kind === 'radial'
+        ? ctx.createRadialGradient(x1, y1, 6, x1, y1, y2)
+        : ctx.createLinearGradient(x1, y1, x2, y2);
+      for (const [p, col] of stops) g.addColorStop(p, col);
+      return g;
+    } catch (_) { return fallback; }
+  }
+
   class Particles {
     constructor() { this.list = []; }
     burst(x, y, color = C.gold, n = 12, speed = 160) {
@@ -160,6 +183,8 @@ window.SM = (function () {
       this._raf = 0;
       this._last = 0;
       this._dpr = 1;
+      this._fx = null;
+      this._fxTimer = 0;
     }
     // 子类覆写
     setup() {}
@@ -188,8 +213,10 @@ window.SM = (function () {
       const dt = clamp((now - this._last) / 1000, 0, 0.05);
       this._last = now;
       this.time += dt;
+      if (this._fx) this._updateFx(dt);
       this.update(dt * DIFF_DT[difficulty] || dt);
       this.render(this.ctx);
+      this._renderFx(this.ctx);
       this.just.clear();
       if (this.running) this._raf = requestAnimationFrame((t) => this._loop(t));
     }
@@ -199,6 +226,9 @@ window.SM = (function () {
     }
     dispose() {
       this.stop();
+      if (this._fxTimer) clearTimeout(this._fxTimer);
+      this._fxTimer = 0;
+      this._fx = null;
       this.destroy();
     }
     pressed(k) { return this.just.has(k); }
@@ -217,15 +247,209 @@ window.SM = (function () {
     }
     addScore(v) { this.setScore(this.score + v); }
     hint(msg) { if (this.hooks.onHint) this.hooks.onHint(msg); }
-    beep(freq, dur, type, vol) { sound(freq, dur, type, vol); }
-    finish(win = true, msg = '') {
+    beep(freq, dur, type, vol, delay) { sound(freq, dur, type, vol, delay); }
+
+    /* 触发答对庆祝动效：彩带礼花 + 星芒 + 扩散光环 + 浮字 + 连击徽章 + 和弦 */
+    celebrate(opts = {}) {
+      const light = !!opts.light;
+      const big = !!opts.big;
+      const combo = Math.max(1, opts.combo || 1);
+      const x = clamp(opts.x ?? W / 2, 40, W - 40);
+      const y = clamp(opts.y ?? H * 0.42, 40, H - 40);
+      const label = opts.text || (combo >= 3 ? `太棒了！连对 ${combo} 题！` : combo >= 2 ? '答对啦！真厉害！' : '答对啦！⭐');
+      const dur = light ? 0.55 : (big ? 1.3 : 0.88);
+      const confetti = [];
+      const stars = [];
+      const spawn = (sx, sy, angle, spread, count, power) => {
+        for (let i = 0; i < count; i++) {
+          const a = angle + rand(-spread, spread);
+          const s = rand(power * 0.5, power);
+          confetti.push({
+            x: sx, y: sy, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+            w: rand(5, 11), h: rand(8, 16), rot: rand(0, 6.28), vrot: rand(-9, 9),
+            phase: rand(0, 6.28), vphase: rand(8, 16), color: choice(FX_COLORS),
+            life: rand(0.6, dur + 0.3), max: dur + 0.3,
+          });
+        }
+      };
+      if (light) {
+        spawn(x, y, -Math.PI / 2, Math.PI, 16, 250);
+      } else {
+        spawn(26, H - 26, -Math.PI / 3, 0.38, 20 + Math.min(combo, 5) * 2, 520);
+        spawn(W - 26, H - 26, -2 * Math.PI / 3, 0.38, 20 + Math.min(combo, 5) * 2, 520);
+        spawn(x, y, -Math.PI / 2, Math.PI, 18 + Math.min(combo, 5) * 3, 350);
+      }
+      const nStars = light ? 9 : 14 + Math.min(combo, 5) * 2;
+      for (let i = 0; i < nStars; i++) {
+        const a = (i / nStars) * Math.PI * 2 + rand(-0.14, 0.14);
+        stars.push({
+          x, y, vx: Math.cos(a) * rand(120, light ? 200 : 320),
+          vy: Math.sin(a) * rand(120, light ? 200 : 320),
+          r: rand(4, light ? 7 : 10), rot: rand(0, 6.28), vrot: rand(-6, 6),
+          color: choice(FX_COLORS), life: rand(0.4, 0.8), max: 0.8,
+        });
+      }
+      const rings = light
+        ? [{ x, y, delay: 0, maxR: 130, color: '#ffd43b', life: 0.45, max: 0.45 }]
+        : [
+          { x, y, delay: 0, maxR: 200, color: '#ffd43b', life: 0.55, max: 0.55 },
+          { x, y, delay: 0.09, maxR: 260, color: '#4dabf7', life: 0.65, max: 0.65 },
+          { x, y, delay: 0.2, maxR: 320, color: '#f06595', life: 0.7, max: 0.7 },
+        ];
+      this._fx = {
+        t: 0, dur, x, y, label, combo, big, light,
+        lock: !light, active: true, pendingFinish: null,
+        confetti, stars, rings,
+        bursts: light ? [] : [
+          { t: 0.22, x: clamp(x + rand(-150, 150), 60, W - 60), y: clamp(y + rand(-90, 40), 60, H - 90), done: false },
+          { t: 0.46, x: clamp(x + rand(-180, 180), 60, W - 60), y: clamp(y + rand(-110, 40), 60, H - 90), done: false },
+        ],
+      };
+      // 欢快上行和弦（随连击升调）
+      const lift = Math.min(combo - 1, 5) * 40;
+      const notes = light ? [659, 880] : [523, 659, 784, 1046];
+      notes.forEach((f, i) => sound(f + lift, light ? 0.14 : 0.22, 'triangle', light ? 0.04 : 0.06, i * 0.055));
+      if (!light) sound(1568 + lift, 0.3, 'sine', 0.035, 0.22);
+      if (this._fxTimer) clearTimeout(this._fxTimer);
+      const self = this;
+      this._fxTimer = setTimeout(() => self._updateFx(dur + 0.2), (dur + 0.25) * 1000);
+    }
+    _updateFx(dt) {
+      const fx = this._fx;
+      if (!fx || !fx.active) return;
+      fx.t += dt;
+      for (const p of fx.confetti) {
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.vy += 460 * dt; p.vx *= Math.pow(0.985, dt * 60);
+        p.rot += p.vrot * dt; p.phase += p.vphase * dt;
+        p.life -= dt;
+      }
+      for (const s of fx.stars) {
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        s.vx *= Math.pow(0.94, dt * 60); s.vy *= Math.pow(0.94, dt * 60);
+        s.rot += s.vrot * dt; s.life -= dt;
+      }
+      for (const b of fx.bursts) {
+        if (!b.done && fx.t >= b.t) {
+          b.done = true;
+          for (let i = 0; i < 18; i++) {
+            const a = rand(0, Math.PI * 2), s = rand(90, 250);
+            fx.confetti.push({
+              x: b.x, y: b.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+              w: rand(4, 8), h: rand(6, 12), rot: rand(0, 6.28), vrot: rand(-10, 10),
+              phase: rand(0, 6.28), vphase: rand(8, 16), color: choice(FX_COLORS),
+              life: rand(0.5, 0.9), max: 0.9,
+            });
+          }
+        }
+      }
+      fx.confetti = fx.confetti.filter(p => p.life > 0 && p.y < H + 40);
+      fx.stars = fx.stars.filter(s => s.life > 0);
+      if (fx.t >= fx.dur) {
+        fx.active = false;
+        const pf = fx.pendingFinish;
+        this._fx = null;
+        if (this._fxTimer) { clearTimeout(this._fxTimer); this._fxTimer = 0; }
+        if (pf) this._doFinish(pf.win, pf.msg);
+      }
+    }
+    _renderFx(ctx) {
+      const fx = this._fx;
+      if (!fx) return;
+      ctx.save();
+      const t = fx.t;
+      // 全屏闪光与中心暖光
+      const flash = clamp(1 - t / 0.28, 0, 1);
+      if (flash > 0) {
+        ctx.fillStyle = `rgba(255, 250, 220, ${(fx.light ? 0.12 : 0.22) * flash})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      const glow = clamp(1 - t / 0.62, 0, 1);
+      if (glow > 0) {
+        ctx.fillStyle = makeGradient(ctx, 'radial', fx.x, fx.y, 230, 0,
+          [[0, `rgba(255, 236, 150, ${0.55 * glow})`],
+           [0.5, `rgba(255, 190, 90, ${0.18 * glow})`],
+           [1, 'rgba(255, 190, 90, 0)']], `rgba(255, 236, 150, ${0.25 * glow})`);
+        ctx.fillRect(0, 0, W, H);
+      }
+      // 扩散光环
+      for (const r of fx.rings) {
+        const lt = t - r.delay;
+        if (lt < 0 || lt > r.life) continue;
+        const p = lt / r.life;
+        ctx.globalAlpha = (1 - p) * 0.85;
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = Math.max(1, 7 * (1 - p));
+        ctx.beginPath(); ctx.arc(r.x, r.y, 12 + r.maxR * (1 - Math.pow(1 - p, 3)), 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      // 拖尾星芒
+      for (const s of fx.stars) {
+        const a = clamp(s.life / s.max, 0, 1);
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = s.color; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.045, s.y - s.vy * 0.045); ctx.stroke();
+        starPath(ctx, s.x, s.y, s.r * (0.5 + a * 0.5), 5, 0.42, s.rot);
+        ctx.fillStyle = s.color; ctx.fill();
+      }
+      // 翻片彩带
+      for (const p of fx.confetti) {
+        ctx.globalAlpha = Math.min(1, clamp(p.life / p.max, 0, 1) * 1.6);
+        ctx.save();
+        ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.scale(Math.cos(p.phase) || 0.15, 1);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      // 弹跳浮字
+      const fade = clamp(1 - (t - (fx.dur - 0.3)) / 0.3, 0, 1);
+      const pop = clamp(t / 0.18, 0, 1);
+      const scale = fx.light ? 0.75 + 0.25 * pop : 0.4 + 0.72 * (1 - Math.pow(1 - pop, 3)) - 0.12 * Math.sin(pop * Math.PI);
+      ctx.save();
+      ctx.globalAlpha = fade;
+      ctx.translate(fx.x, fx.y - Math.min(fx.light ? 26 : 46, t * 48));
+      ctx.scale(scale, scale);
+      ctx.font = `900 ${fx.light ? 26 : 34}px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(43, 63, 107, 0.88)';
+      ctx.strokeText(fx.label, 0, 0);
+      ctx.fillStyle = makeGradient(ctx, 'linear', 0, -20, 0, 20,
+        [[0, '#fff9c4'], [0.5, '#ffd43b'], [1, '#ff922b']], '#ffd43b');
+      ctx.fillText(fx.label, 0, 0);
+      ctx.restore();
+      // 连击徽章
+      if (!fx.light && fx.combo >= 2) {
+        ctx.save();
+        ctx.globalAlpha = fade;
+        const bx = W / 2, by = 92 - Math.min(20, t * 22), bw = 190, bh = 40;
+        roundRect(ctx, bx - bw / 2, by - bh / 2, bw, bh, 20);
+        ctx.fillStyle = makeGradient(ctx, 'linear', bx - bw / 2, 0, bx + bw / 2, 0,
+          [[0, '#ff6b6b'], [0.5, '#ffa94d'], [1, '#f06595']], '#ffa94d');
+        ctx.fill();
+        ctx.strokeStyle = '#fff3bf'; ctx.lineWidth = 2.5; ctx.stroke();
+        text(ctx, `🔥 连对 ×${fx.combo}  🔥`, bx, by, 19, '#ffffff', 'center', '800');
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    _doFinish(win, msg) {
       if (this.ended) return;
       this.ended = true;
       this.stop();
       if (this.hooks.onFinish) this.hooks.onFinish(this.score, win, msg);
     }
-    keyDown(k, e) {
+    finish(win = true, msg = '') {
       if (this.ended) return;
+      if (this._fx && this._fx.active) {
+        if (!this._fx.pendingFinish) this._fx.pendingFinish = { win, msg };
+        return;
+      }
+      this._doFinish(win, msg);
+    }
+    keyDown(k, e) {
+      if (this.ended || (this._fx && this._fx.active && this._fx.lock)) return;
       if (!this.keys.has(k)) this.just.add(k);
       this.keys.add(k);
       this.onKeyDown(k, e);
@@ -235,7 +459,7 @@ window.SM = (function () {
       this.onKeyUp(k, e);
     }
     pointer(type, x, y, btn = 0) {
-      if (this.ended) return;
+      if (this.ended || (this._fx && this._fx.active && this._fx.lock)) return;
       this.mouse.x = x; this.mouse.y = y;
       if (type === 'down') { this.mouse.down = true; this.onPointerDown(x, y, btn); }
       else if (type === 'up') { this.mouse.down = false; this.onPointerUp(x, y, btn); }

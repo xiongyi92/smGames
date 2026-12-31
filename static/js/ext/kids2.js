@@ -6,7 +6,7 @@
   function state(g, c) { return { done: 0, correct: 0, lives: c.lives || 3, combo: 0, t0: g.time, end: false }; }
   function step(g, c, st, ok, msg) {
     if (st.end) return;
-    K.feedback(g, ok, msg);
+    K.feedback(g, ok, msg, ok ? st.combo + 1 : 0);
     if (ok) { st.correct++; st.combo++; g.addScore(10 + (c.combo ? Math.min(st.combo, 5) * 2 : 0)); }
     else st.lives--;
     st.done++;
@@ -293,8 +293,13 @@
       open[i] = true; flips++; g.beep(560, 0.05, 'triangle');
       if (first === null) { first = i; return; }
       const a = first; first = null;
-      if (deck[a] === deck[i]) { matched[a] = matched[i] = true; g.addScore(20); g.beep(780, 0.1, 'triangle');
-        if (matched.every(Boolean)) g.finish(true, `用了 ${flips} 次翻牌，全部配对成功！⭐`);
+      if (deck[a] === deck[i]) {
+        matched[a] = matched[i] = true; g.addScore(20); g.beep(780, 0.1, 'triangle');
+        const done = matched.every(Boolean);
+        const pairs = matched.filter(Boolean).length / 2;
+        g.celebrate({ x: ox + (i % cols) * s + s / 2, y: oy + Math.floor(i / cols) * s + s / 2,
+          text: done ? '全部配对成功！🎉' : '配对成功！⭐', combo: pairs, light: !done, big: done });
+        if (done) g.finish(true, `用了 ${flips} 次翻牌，全部配对成功！⭐`);
       } else lockT = .7;
     };
     g.update = (dt) => { if (lockT > 0) { lockT -= dt; if (lockT <= 0) open.fill(false); } };
@@ -318,7 +323,11 @@
       if (first === null) { first = i; g.beep(520, 0.04); return; }
       if (first === i) { first = null; return; }
       [tiles[first], tiles[i]] = [tiles[i], tiles[first]]; first = null; moves++; g.beep(660, 0.05, 'triangle');
-      if (tiles.every((v, k) => v === k)) { g.setScore(Math.max(50, 300 - moves * 5)); g.finish(true, `${moves} 步拼好啦！⭐`); }
+      if (tiles.every((v, k) => v === k)) {
+        g.setScore(Math.max(50, 300 - moves * 5));
+        g.celebrate({ text: '拼图完成！🎉', combo: 3, big: true });
+        g.finish(true, `${moves} 步拼好啦！⭐`);
+      }
     };
     g.render = (ctx) => {
       K.kidBg(ctx, 2); K.kidTitle(ctx, '儿童拼图屋', `步数 ${moves}`);
@@ -357,8 +366,19 @@
       const nx = px + m[k][0], ny = py + m[k][1];
       if (nx < 0 || nx >= cols || ny < 0 || ny >= rows || grid[ny][nx]) return;
       px = nx; py = ny; g.beep(540, 0.03, 'triangle', .04);
-      stars = stars.filter(st => { if (st.x === px && st.y === py) { g.addScore(30); g.beep(820, 0.08); return false; } return true; });
-      if (px === goal.x && py === goal.y) { g.setScore(g.score + 100 + Math.max(0, 100 - Math.floor(g.time - t0) * 3)); g.finish(true, '到达终点啦！⭐'); }
+      stars = stars.filter(st => {
+        if (st.x === px && st.y === py) {
+          g.addScore(30); g.beep(820, 0.08);
+          g.celebrate({ x: ox + px * s + s / 2, y: oy + py * s + s / 2, text: '找到星星！⭐', light: true });
+          return false;
+        }
+        return true;
+      });
+      if (px === goal.x && py === goal.y) {
+        g.setScore(g.score + 100 + Math.max(0, 100 - Math.floor(g.time - t0) * 3));
+        g.celebrate({ text: '到达终点啦！🎉', combo: 3, big: true });
+        g.finish(true, '到达终点啦！⭐');
+      }
     };
     g.render = (ctx) => {
       K.kidBg(ctx, 3); K.kidTitle(ctx, '迷宫探险', `星星 ${3 - stars.length}/3   用时 ${(g.time - t0).toFixed(1)}s`);

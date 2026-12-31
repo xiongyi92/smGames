@@ -25,9 +25,16 @@
     text(ctx, title, 20, 28, 20, color, 'left', '800');
     if (sub) text(ctx, sub, W - 20, 28, 13, '#7889aa', 'right', '600');
   }
-  function feedback(g, ok, msg = '') {
-    g.beep(ok ? 760 : 220, ok ? 0.11 : 0.18, ok ? 'triangle' : 'sine');
-    g.hint(ok ? (msg || '答对啦！⭐') : (msg || '再试一次哦～'));
+  function feedback(g, ok, msg = '', combo = 0) {
+    if (ok) {
+      const label = msg || (combo >= 3 ? `太棒了！连对 ${combo} 题！` : combo >= 2 ? '答对啦！真厉害！' : '答对啦！⭐');
+      if (typeof g.celebrate === 'function') g.celebrate({ text: label, combo });
+      else g.beep(760, 0.11, 'triangle');
+      g.hint(label);
+    } else {
+      g.beep(220, 0.18, 'sine');
+      g.hint(msg || '再试一次哦～');
+    }
   }
   function progress(ctx, cur, total, color = '#51cf66') {
     const w = W - 40;

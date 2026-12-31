@@ -8,7 +8,7 @@
   }
   function kidStep(g, c, st, ok, msg) {
     if (st.end) return;
-    K.feedback(g, ok, msg);
+    K.feedback(g, ok, msg, ok ? st.combo + 1 : 0);
     if (ok) { st.correct++; st.combo++; g.addScore(10 + (c.combo ? Math.min(st.combo, 5) * 2 : 0)); }
     else { st.lives--; st.combo = 0; }
     st.done++;
