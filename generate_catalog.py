@@ -606,6 +606,9 @@ def build():
                 add(f"k-{engine}-{idx:03d}", f"{topic_name}·{mode_name}", engine, cat, icon,
                     f"儿童专区：{topic_name}，{mdesc}。{desc}", controls, cfg, CAT_DIFF[cat])
 
+    from generate_edu_catalog import build_edu
+    games = build_edu(games)
+
     out = ROOT / "games.json"
     out.write_text(json.dumps(games, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"生成完成：{len(games)} 款游戏 -> {out}")

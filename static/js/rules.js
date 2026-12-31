@@ -1,4 +1,4 @@
-/* 详细游戏规则库：覆盖 45 套扩展引擎与 60 款经典游戏，按当前难度生成具体数值 */
+/* 详细游戏规则库：覆盖 85 套扩展引擎（含 40 套学科引擎）与 60 款经典游戏，按当前难度生成具体数值 */
 window.SM.Rules = (function () {
   const KID_COMMON = (c, goal, steps, extra = {}) => {
     const target = c.target || 8, lives = c.lives || 5, limit = c.limit || 0;
@@ -345,6 +345,173 @@ window.SM.Rules = (function () {
     }),
   };
 
+  /* 学科乐园 40 套引擎：物理 / 化学 / 语文 / 数学 / 美术 / 科学 */
+  const QUIZ_SCORE = '每答对 1 题 +10 分，连续答对还有连击加分；答对触发彩带庆祝';
+  const LAB_SCORE = '每成功完成 1 次实验/作品 +15 分，连续成功有连击加分；成功触发彩带庆祝';
+  const EDU_COMMON = (c, goal, steps, extra = {}) => {
+    const target = c.target || 8, lives = c.lives || 5, limit = c.limit || 0;
+    return Object.assign({
+      goal,
+      steps,
+      controls: '鼠标点击或触摸屏幕作答；选择题也支持数字键 1~4',
+      scoring: QUIZ_SCORE,
+      win: `累计完成 ${target} 次通关，并获得通关庆祝动画`,
+      lose: `失误会失去 1 颗爱心（共 ${lives} 颗）${limit ? `；${limit} 秒内未完成也会结束` : ''}`,
+      tip: '先看清题目要求再作答，连对越多小黄鸡越开心！',
+    }, extra);
+  };
+
+  const EDU_ENGINES = {
+    /* ===== 物理乐园 ===== */
+    'p-gravity': (c) => EDU_COMMON(c,
+      `调节发射力度，把小球按抛物线投进篮筐（本局重力 ${c.gravity || 520}，篮筐容差 ${c.zone || 46}）。`,
+      ['点「−」或「+」调整发射力度（1~10 档）', '观察篮筐的位置与抛物线轨迹', '点「发射」让小球飞出，落入篮筐即成功'],
+      { controls: '鼠标点击「−」「+」「发射」按钮', scoring: LAB_SCORE, tip: '重力越大、篮筐越远，需要的力度也越大' }),
+    'p-bounce': (c) => EDU_COMMON(c,
+      '为小球选择合适的弹性等级，让它弹跳到目标高度圆环内。',
+      ['看清虚线标出的目标高度圈', '点选低弹、中弹或高弹等级', '释放小球，观察反弹高度是否落入圆环'],
+      { controls: '鼠标点击弹性等级按钮与「释放」', scoring: LAB_SCORE, tip: '弹性越大弹得越高，先估一估落差' }),
+    'p-friction': (c) => EDU_COMMON(c,
+      '选择地面材质与推力，让木块恰好停在绿色目标区内，体验摩擦力大小。',
+      ['先看目标区离起点有多远', '选择地面材质（越粗糙摩擦越大，滑得越近）', '选好推力后释放滑块'],
+      { controls: '鼠标点击地面材质、推力与「释放」', scoring: LAB_SCORE, tip: '地面越光滑，同样推力滑得越远' }),
+    'p-lever': (c) => EDU_COMMON(c,
+      `在杠杆两端增减砝码，让左右力矩相等达成平衡（支点偏移 ${c.zone || 3} 格）。`,
+      ['观察左右力臂长短与已有砝码', '点「+ / −」调整左右两边的砝码数量', '觉得平衡了就点「检测」'],
+      { controls: '鼠标点击砝码增减按钮与「检测」', scoring: LAB_SCORE, tip: '力臂短的一边需要更多砝码才能平衡' }),
+    'p-pulley': (c) => EDU_COMMON(c,
+      `为 ${c.weight || 8} 公斤重物挑选合适的滑轮组合，既吊得起来又尽量省力。`,
+      ['读清重物重量与各滑轮组的省力说明', '点选能省力且足够承重的组合', '点「起吊」验证是否成功'],
+      { controls: '鼠标点击滑轮组合与「起吊」', scoring: LAB_SCORE, tip: '动滑轮能省力，但要多拉一段绳子' }),
+    'p-magnet': (c) => EDU_COMMON(c,
+      '移动磁铁吸起所有铁制品，避开木头、塑料和食物等非铁物品。',
+      ['移动/点击磁铁靠近传送带上的物品', '铁制品会被吸起，非铁物品不会', '把所有铁制品分拣完，别误吸其他物品'],
+      { controls: '鼠标移动或点击控制磁铁位置', scoring: LAB_SCORE, tip: '铁、钢能被磁铁吸引，铜、铝、木头不能' }),
+    'p-circuit': (c) => EDU_COMMON(c,
+      '旋转电路元件，把电源、导线和小灯泡连成闭合回路，点亮灯泡。',
+      ['点击导线/开关旋转它的方向', '让电流能从电源一路通到灯泡再回到电源', '连好后点「通电检测」'],
+      { controls: '鼠标点击元件旋转，点击「通电检测」', scoring: LAB_SCORE, tip: '电路必须闭合，灯泡才会亮' }),
+    'p-optics': (c) => EDU_COMMON(c,
+      '旋转两面镜子的角度，让光线经过两次反射命中星星。',
+      ['点击镜子切换倾斜角度', '观察光束的反射方向', '调整到光线正好打到星星后点「发射」'],
+      { controls: '鼠标点击镜子旋转，点击「发射」', scoring: LAB_SCORE, tip: '入射角等于反射角，可一面一面调' }),
+
+    /* ===== 化学实验室 ===== */
+    'c-element': (c) => EDU_COMMON(c,
+      c.mode === 'symbol' ? '看元素名称，从 4 张卡片中选出正确的化学符号。' : '看化学符号，选出对应的元素名称。',
+      ['读清题目给出的元素名或符号', '回想常见元素的「一大二小」书写规则', '点选正确选项'],
+      { tip: '首字母大写、第二个字母小写，如 Fe、Na、Cl' }),
+    'c-molecule': (c) => EDU_COMMON(c,
+      c.mode === 'formula' ? '根据化学式选出对应的常见物质名称。' : '数一数化学式里有几个原子，选出正确数量。',
+      ['看清分子式，如 H₂O、CO₂', c.mode === 'formula' ? '联想它对应的物质名称' : '把下标乘以前面的原子个数再求和', '点选正确答案'],
+      { tip: '没有下标的原子算 1 个，例如 H₂O 一共 3 个原子' }),
+    'c-ph': (c) => EDU_COMMON(c,
+      '往试管里加酸或加碱，把 pH 调到目标颜色区间，再点「检测」。',
+      ['先看目标色卡对应的酸碱性', '偏酸就加碱、偏碱就加酸，逐步微调', '颜色一致后点「✅ 检测」提交'],
+      { controls: '鼠标点击「加酸」「加碱」「✅ 检测」', scoring: LAB_SCORE, tip: '酸→红橙、中性→绿、碱→蓝紫' }),
+    'c-mix': (c) => EDU_COMMON(c,
+      '从试剂架选出两种试剂，混合出目标颜色。',
+      ['观察目标颜色是由哪两种基础色组成', '依次点选两种试剂加入烧杯', '点「混合」查看结果'],
+      { controls: '鼠标点击两种试剂与「混合」', scoring: LAB_SCORE, tip: '红+黄=橙、黄+蓝=绿、红+蓝=紫' }),
+    'c-bubble': (c) => EDU_COMMON(c,
+      `按黑板上的配方顺序依次点击 ${c.steps || 2} 种试剂，调出泡泡魔法。`,
+      ['记牢黑板上试剂的先后顺序', '按顺序逐一点试剂，点错要重来', '全部点完即可产生泡泡'],
+      { controls: '鼠标按配方顺序点击试剂', scoring: LAB_SCORE, tip: '可以先默念一遍顺序再动手' }),
+    'c-state': (c) => EDU_COMMON(c,
+      '通过加热或冷却，把物质变成目标物态（固态 / 液态 / 气态）后点「完成」。',
+      ['看清目标状态图标', '加热让冰融化、水沸腾；冷却让水蒸气凝结、水结冰', '达到目标状态后点「完成」'],
+      { controls: '鼠标点击「加热」「冷却」「完成」', scoring: LAB_SCORE, tip: '吸热会往气态变化，放热会往固态变化' }),
+
+    /* ===== 语文王国 ===== */
+    'y-pinyin-tone': (c) => EDU_COMMON(c,
+      c.mode === 'tone' ? '为音节选出正确的声调（一声平、二声扬、三声拐弯、四声降）。' : '看拼音判断它是第几声，或找出声调相同的音节。',
+      ['拼读题目中的音节', '注意声调标号和读音', '点选正确的声调卡片']),
+    'y-radical': (c) => EDU_COMMON(c,
+      c.mode === 'find' ? '找出给定汉字的偏旁部首。' : '选出与示例字带有相同偏旁的汉字。',
+      ['观察汉字左右/上下结构', '找出表示意义的偏旁部分', '点选正确选项'],
+      { tip: '「氵」多与水有关，「扌」多与手的动作有关' }),
+    'y-idiom': (c) => EDU_COMMON(c, '补全四字成语中缺少的那个汉字。',
+      ['读一遍成语，想想它的意思', '根据前后字的搭配推断缺字', '点选正确的汉字']),
+    'y-poem': (c) => EDU_COMMON(c, '根据给出的古诗上句，选出正确的下一句。',
+      ['默读上句并回想整首诗', '注意上下句字数与意境的对应', '点选正确的下句'],
+      { tip: '多读几遍古诗，押韵和画面能帮你记忆' }),
+    'y-measure': (c) => EDU_COMMON(c, '为名词搭配合适的量词，如「一只小鸟」「一本书」。',
+      ['看清题中的名词', '想想平时怎么称呼它的量', '点选最合适的量词']),
+    'y-synonym': (c) => EDU_COMMON(c,
+      c.mode === 'antonym' ? '找出与题目词语意思相反的词。' : '找出与题目词语意思相近的词。',
+      ['先理解题目词语的意思', '逐一比较四个选项的含义', '点选最符合的一项']),
+    'y-sentence': (c) => EDU_COMMON(c, '从打乱的词语组合中，选出通顺又有标点的一句话。',
+      ['找出「谁 + 做什么 / 是什么」', '检查语序是否通顺、词语搭配是否合理', '点选完整正确的句子']),
+    'y-reading': (c) => EDU_COMMON(c, '观察图片，选出与图意对应的词语或英文单词。',
+      ['仔细辨认图里画的是什么', '联想对应的字词或单词', '点选正确选项']),
+
+    /* ===== 数学思维 ===== */
+    'm-arith': (c) => EDU_COMMON(c,
+      `完成加减乘除口算（本局数字范围 1~${c.max || 10}，题型：${({ add: '加法', sub: '减法', mul: '乘法', div: '除法', mix: '混合运算' })[c.topic] || '混合运算'}）。`,
+      ['读清算式与运算符号', '先算乘除、后算加减，有括号先算括号', '点选正确得数'],
+      { tip: '可以用手指或画小圆点帮助验算' }),
+    'm-fraction': (c) => EDU_COMMON(c,
+      `分数小课堂：${({ part: '看图选分数', equiv: '找等值分数', compare: '比较分数大小' })[c.mode] || '认识分数'}`,
+      ['看清图形被平均分成了几份（分母）', '数出涂色或取了几份（分子）', '点选正确分数'],
+      { tip: '分母相同看分子，分子相同看分母' }),
+    'm-shape': (c) => EDU_COMMON(c,
+      c.mode === 'sides' ? '数出图形有几条边，选出正确数字。' : '根据边数或名称选出对应图形。',
+      ['沿着轮廓一条一条数边', '区分长方形、正方形、三角形、圆形', '点选正确选项']),
+    'm-clock': (c) => EDU_COMMON(c, '读懂钟面上的时间，或推算再过一小时 / 半小时是几点。',
+      ['短针看「时」，长针看「分」', '长针指向 12 是整点，指向 6 是半点', '点选正确时间'],
+      { tip: '长针走一圈是 60 分钟，也就是 1 小时' }),
+    'm-money': (c) => EDU_COMMON(c,
+      c.mode === 'change' ? '算出买东西后应找回多少钱。' : '算出一共需要花多少钱。',
+      ['看清商品价格与拥有的钱数', c.mode === 'change' ? '用付的钱减去花费' : '把商品价格加起来', '点选正确金额'],
+      { tip: '1 元 = 10 角，可以先凑整再计算' }),
+    'm-pattern': (c) => EDU_COMMON(c, '找出数字或图形排列的规律，填出下一个。',
+      ['先看相邻两项相差多少', '也可能是翻倍、交替或隔项规律', '点选正确的下一项']),
+    'm-geometry': (c) => EDU_COMMON(c,
+      c.mode === 'area' ? '计算长方形的面积（长 × 宽）。' : '计算长方形的周长（(长 + 宽) × 2）。',
+      ['读清长和宽各是多少格', c.mode === 'area' ? '用长乘以宽' : '把四条边都加起来', '点选正确数值']),
+    'm-logic': (c) => EDU_COMMON(c,
+      c.mode === 'queue' ? '根据排队线索推算某人排在第几位。' : '根据条件比较几个人 / 物的高矮长短。',
+      ['把题目条件一条条列出来', '按顺序推理或画个示意图', '点选正确结论']),
+
+    /* ===== 美术创意 ===== */
+    'a-color-mix': (c) => EDU_COMMON(c, '选出两种颜料，混合调出目标颜色给小星星上色。',
+      ['观察目标颜色偏向哪种色调', '从调色盘点选两种颜料', '点「混合」看看调出的颜色'],
+      { controls: '鼠标点击两种颜料与「混合」', scoring: LAB_SCORE, tip: '红黄蓝是三原色，两两混合能调出橙、绿、紫' }),
+    'a-symmetry': (c) => EDU_COMMON(c,
+      `给左半边 ${c.n || 4}×${c.n || 4} 方格涂色，右半边会自动镜像，完成对称图案。`,
+      ['点击左边格子给它上色', '观察右边镜像出现的对应格子', '按参考图完成对称作品'],
+      { controls: '鼠标点击左半边格子', scoring: LAB_SCORE, tip: '对称就是沿中线对折后两边完全重合' }),
+    'a-draw-shape': (c) => EDU_COMMON(c, '按数字 1、2、3… 的顺序依次点击圆点，连出完整图形。',
+      ['从标着「1」的圆点开始', '按数字递增顺序依次点击每个点', '连完所有点即可看到成品'],
+      { controls: '鼠标按顺序点击编号圆点', scoring: LAB_SCORE, tip: '点错了可以重新按顺序连一遍' }),
+    'a-pixel': (c) => EDU_COMMON(c,
+      `照着左侧参考图，在右侧 ${c.n || 5}×${c.n || 5} 像素格中涂上相同颜色。`,
+      ['对照参考图逐行观察颜色', '选择对应颜色后点击右侧格子', '全部涂对即完成像素画'],
+      { controls: '鼠标选颜色并点击像素格', scoring: LAB_SCORE, tip: '一行一行涂不容易漏格' }),
+    'a-pattern-decor': (c) => EDU_COMMON(c, '找出花纹的重复规律，补全下一个图案。',
+      ['观察已有花纹的循环节', '推断接下来应该出现的形状与颜色', '点选正确的图案']),
+    'a-collage': (c) => EDU_COMMON(c, '按虚线轮廓的位置，把对应贴纸贴到画板上。',
+      ['观察虚线框的形状和位置', '点选与虚线相符的贴纸', '贴对后完成一幅拼贴画'],
+      { controls: '鼠标点击贴纸与虚线位置', scoring: LAB_SCORE }),
+
+    /* ===== 科学探索 ===== */
+    's-animal': (c) => EDU_COMMON(c,
+      c.mode === 'pet' ? '判断动物是家养动物还是野生动物。' : '选出动物最典型的栖息地。',
+      ['看清动物的名字与图标', '想想它平时生活在哪里、是否被人饲养', '点选正确选项'],
+      { tip: '沙漠、海洋、森林、草原都有各自的代表性动物' }),
+    's-plant': (c) => EDU_COMMON(c,
+      c.mode === 'growth' ? '排出植物从种子到开花结果的生长顺序。' : '认识根、茎、叶、花、果实各自的作用。',
+      ['回想植物生长的自然顺序', '或想想哪个器官负责吸水、光合作用', '点选正确选项'],
+      { tip: '根吸水、叶制造养分、花结果实与种子' }),
+    's-weather': (c) => EDU_COMMON(c,
+      c.mode === 'season' ? '根据景物或气候特征判断季节。' : '识别天气图标对应的天气名称。',
+      ['观察云、雨、雪、太阳等图标', '联系四季的气温与景象', '点选正确答案']),
+    's-space': (c) => EDU_COMMON(c,
+      c.mode === 'type' ? '分辨天体类别（恒星、行星、卫星等）。' : '根据特征说出太阳系天体的名字。',
+      ['记住太阳是恒星、地球是行星、月球是卫星', '结合大小、光环、颜色等线索判断', '点选正确选项'],
+      { tip: '太阳自己发光发热，行星围绕恒星转' }),
+  };
+
   /* 60 款经典游戏：目标、玩法、得分、胜负 */
   const C = (desc, controls, scoring, win, lose, tip) => ({ goal: desc, steps: controls.split('；'), controls, scoring, win, lose, tip });
   const CLASSIC_RULES = {
@@ -423,13 +590,15 @@ window.SM.Rules = (function () {
 
   function forGame(item, diff) {
     const d = diff || 'normal';
-    const isKids = (item.category || '').startsWith('kids-');
+    const cat = item.category || '';
+    const isKids = cat.startsWith('kids-') || cat.startsWith('edu-');
     const prev = SM.getDifficulty();
     if (d !== prev) SM.setDifficulty(d);
     const cfg = item.cfg ? SM.applyDifficulty(item.cfg, item.engine || '') : null;
     if (d !== prev) SM.setDifficulty(prev);
     let base;
-    if (cfg && KID_ENGINES[item.engine]) base = KID_ENGINES[item.engine](cfg, item);
+    if (cfg && EDU_ENGINES[item.engine]) base = EDU_ENGINES[item.engine](cfg, item);
+    else if (cfg && KID_ENGINES[item.engine]) base = KID_ENGINES[item.engine](cfg, item);
     else if (cfg && GEN_ENGINES[item.engine]) base = GEN_ENGINES[item.engine](cfg, item);
     else if (CLASSIC_RULES[item.id]) base = CLASSIC_RULES[item.id];
     else base = C(item.desc || '完成本局挑战。', item.controls || '按提示操作', '按游戏内计分规则累计得分', '达成游戏目标', '未达成目标或生命耗尽', '多玩几局熟悉节奏');
@@ -449,5 +618,5 @@ window.SM.Rules = (function () {
     };
   }
 
-  return { forGame, KID_ENGINES, GEN_ENGINES, CLASSIC_RULES };
+  return { forGame, EDU_ENGINES, KID_ENGINES, GEN_ENGINES, CLASSIC_RULES };
 })();

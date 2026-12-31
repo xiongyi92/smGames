@@ -466,3 +466,67 @@ body.kids-hub .recent-section {
 body.kids-hub .recent-head h3 { color: #2b3f6b; }
 body.kids-hub .recent-head span { color: #5d7198; }
 body.kids-hub .recent-card.is-kids { border-color: #ffd8a8; }
+
+/* ===== 学科乐园 8000：明亮实验室主题 ===== */
+body.edu-hub .glow-a { background: #4dabf7; opacity: .3; }
+body.edu-hub .glow-b { background: #38d9a9; opacity: .28; }
+body.edu-hub .hero {
+  background: linear-gradient(125deg, #c5f6fa 0%, #d3f9d8 48%, #fff3bf 100%);
+  border-color: rgba(255, 255, 255, .9);
+  box-shadow: 0 20px 55px rgba(56, 217, 169, .24);
+}
+body.edu-hub .hero-badge {
+  color: #0b7285; background: rgba(255, 255, 255, .88);
+  border-color: rgba(255, 255, 255, .95); font-weight: 700;
+}
+body.edu-hub .hero h2 { color: #1b4332; }
+body.edu-hub .hero h2 span {
+  background: linear-gradient(90deg, #0ca678, #1c7ed6);
+  -webkit-background-clip: text; background-clip: text;
+}
+body.edu-hub .hero p { color: #2f5d50; font-weight: 500; }
+body.edu-hub .hero-stat { background: rgba(255, 255, 255, .76); border-color: rgba(255, 255, 255, .92); }
+body.edu-hub .hero-stat strong { color: #0ca678; }
+body.edu-hub .hero-stat span { color: #497066; }
+body.edu-hub .hero-features span {
+  background: rgba(255, 255, 255, .85); border-color: rgba(255, 255, 255, .95); color: #2b5d50;
+}
+body.edu-hub .tab-edu.active {
+  background: linear-gradient(90deg, #0ca678, #1c7ed6, #7048e8);
+  color: #fff; box-shadow: 0 8px 22px rgba(12, 166, 120, .32);
+}
+body.edu-hub .subtab.active {
+  background: linear-gradient(90deg, #0ca678, #20c997); color: #fff; border-color: transparent;
+}
+body.edu-hub .recent-section { background: rgba(255, 255, 255, .82); border-color: rgba(255, 255, 255, .95); }
+body.edu-hub .recent-head h3 { color: #1b4332; }
+body.edu-hub .recent-head span { color: #497066; }
+
+.card[data-cat^="edu-"] {
+  background: linear-gradient(155deg, rgba(255, 255, 255, .96), rgba(235, 250, 248, .92));
+  border-color: rgba(255, 255, 255, .75);
+  color: #233d4d;
+}
+.card[data-cat="edu-physics"] { background: linear-gradient(155deg, #e7f5ff, #d0ebff); }
+.card[data-cat="edu-chemistry"] { background: linear-gradient(155deg, #f3f0ff, #e5dbff); }
+.card[data-cat="edu-chinese"] { background: linear-gradient(155deg, #fff4e6, #ffe8cc); }
+.card[data-cat="edu-math"] { background: linear-gradient(155deg, #ebfbee, #d3f9d8); }
+.card[data-cat="edu-art"] { background: linear-gradient(155deg, #fff0f6, #ffdeeb); }
+.card[data-cat="edu-science"] { background: linear-gradient(155deg, #e3fafc, #c5f6fa); }
+.card[data-cat^="edu-"]:hover {
+  transform: translateY(-6px) rotate(-.6deg);
+  border-color: rgba(255, 255, 255, .95);
+  box-shadow: 0 18px 36px rgba(40, 130, 140, .22);
+}
+.card[data-cat^="edu-"] .card-icon {
+  width: 54px; height: 54px; border-radius: 17px; font-size: 30px;
+  background: rgba(255, 255, 255, .88); border-color: rgba(255, 255, 255, .95);
+  box-shadow: 0 5px 14px rgba(40, 130, 140, .16);
+}
+.card[data-cat^="edu-"] h3 { color: #1b4332; }
+.card[data-cat^="edu-"] .card-en,
+.card[data-cat^="edu-"] .card-desc,
+.card[data-cat^="edu-"] .card-meta { color: #4a6b66; }
+.card[data-cat^="edu-"] .card-tag { background: rgba(255, 255, 255, .72); }
+.card[data-cat^="edu-"] .stars { color: #f08c00; }
+body.kids-mode .rules-panel h4 { color: #ffd43b; }

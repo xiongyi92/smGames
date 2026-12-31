@@ -1,22 +1,28 @@
-/* 平台主程序：1060 款游戏大厅、动态引擎注册、成绩与收藏持久化 */
+/* 平台主程序：9060 款游戏大厅、动态引擎注册、成绩与收藏持久化 */
 (function () {
   const $ = (id) => document.getElementById(id);
   const CLASSIC = ['action', 'puzzle', 'memory', 'reflex', 'strategy', 'casual'];
   const ADVANCE = ['advance', 'classic', 'brain'];
   const KIDS = ['kids-math', 'kids-chinese', 'kids-english', 'kids-cognition', 'kids-play'];
+  const EDU = ['edu-physics', 'edu-chemistry', 'edu-chinese', 'edu-math', 'edu-art', 'edu-science'];
+  const CHILD_CATS = [...KIDS, ...EDU];
   const CAT_INFO = {
     action: ['动作街机', '🚀'], puzzle: ['益智逻辑', '🧩'], memory: ['记忆脑力', '🧠'],
     reflex: ['反应挑战', '⚡'], strategy: ['棋牌策略', '♟️'], casual: ['休闲技巧', '🎯'],
     advance: ['进阶街机', '🚀'], classic: ['经典变奏', '🀄'], brain: ['脑力训练', '🧠'],
     'kids-math': ['儿童数学', '🔢'], 'kids-chinese': ['儿童语文', '📖'], 'kids-english': ['儿童英语', '🔤'],
     'kids-cognition': ['儿童认知', '🌈'], 'kids-play': ['儿童乐园', '🧸'],
+    'edu-physics': ['物理乐园', '🔬'], 'edu-chemistry': ['化学实验室', '🧪'],
+    'edu-chinese': ['语文王国', '📚'], 'edu-math': ['数学思维', '🧮'],
+    'edu-art': ['美术创意', '🎨'], 'edu-science': ['科学探索', '🌍'],
   };
   const CAT_NAMES = Object.fromEntries(Object.entries(CAT_INFO).map(([k, v]) => [k, v[0]]));
   const GROUPS = [
     { id: 'all', name: '全部游戏', icon: '🎮', cats: null },
+    { id: 'edu', name: '学科乐园 8000', icon: '🔬', cats: EDU },
+    { id: 'kids', name: '儿童专区 800', icon: '🧸', cats: KIDS },
     { id: 'classic', name: '经典 60', icon: '✨', cats: CLASSIC },
     { id: 'advance', name: '进阶 200', icon: '🔥', cats: ADVANCE },
-    { id: 'kids', name: '儿童专区 800', icon: '🧸', cats: KIDS },
     { id: 'favorites', name: '我的收藏', icon: '❤️', cats: null },
   ];
   const PAGE = 120;
@@ -43,6 +49,7 @@
     if (CLASSIC.includes(cat)) return 'classic';
     if (ADVANCE.includes(cat)) return 'advance';
     if (KIDS.includes(cat)) return 'kids';
+    if (EDU.includes(cat)) return 'edu';
     return 'all';
   }
   function relativeTime(ts) {
@@ -76,7 +83,7 @@
     $('recentSummary').textContent = `共玩过 ${list.length} 款 · 最新玩的排在最前`;
     $('recentStrip').innerHTML = list.slice(0, 30).map((it, i) => {
       const g = it.game;
-      const cls = ['kids-math','kids-chinese','kids-english','kids-cognition','kids-play'].includes(g.category) ? 'is-kids' : '';
+      const cls = CHILD_CATS.includes(g.category) ? 'is-kids' : '';
       return `<article class="recent-card ${cls}" data-id="${esc(g.id)}" tabindex="0" title="点击重新玩：${esc(g.name)}">
         ${i === 0 ? '<span class="recent-new">最新</span>' : ''}
         <div class="recent-icon">${esc(g.icon)}</div>
@@ -107,24 +114,30 @@
 
   function updateHeroCopy() {
     const kids = state.group === 'kids';
-    $('heroBadge').textContent = kids
-      ? '🧸 儿童专区 800 款 · 数学 / 语文 / 英语 / 认知 / 乐园'
-      : '🎈 1060 款免安装游戏 · 60 经典 + 200 进阶 + 800 儿童专区';
-    $('heroTitle').innerHTML = kids
-      ? '边玩边学，<span>答对就有彩带烟花</span>'
-      : '打开就开玩，<span>大人小孩都尽兴</span>';
-    $('heroDesc').textContent = kids
-      ? '专为孩子设计的启蒙小游戏：看图数数、拼音识字、单词拼写、颜色形状与涂色迷宫；三档难度循序渐进，吉祥物小黄鸡陪着一起闯关，答对还有彩带、星光与连击徽章！'
-      : '从动作街机、益智解谜到儿童数学、拼音与英语启蒙，全部零安装即开即玩；支持三档难度、开局详细规则、答对彩带庆祝，成绩与「最近玩过」自动保存，随时接着玩。';
+    const edu = state.group === 'edu';
+    if (edu) {
+      $('heroBadge').textContent = '🔬 学科乐园 8000 款 · 物理 / 化学 / 语文 / 数学 / 美术 / 科学';
+      $('heroTitle').innerHTML = '玩着学、学着玩，<span>小小科学家出发啦</span>';
+      $('heroDesc').textContent = '把课堂知识变成 8000 款可动手的互动小游戏：投篮学重力、配试剂调颜色、接古诗算周长、画对称涂像素；20 个童趣主题 × 10 种玩法模式，三档难度循序渐进，答对还有彩带庆祝与小黄鸡加油！';
+    } else if (kids) {
+      $('heroBadge').textContent = '🧸 儿童专区 800 款 · 数学 / 语文 / 英语 / 认知 / 乐园';
+      $('heroTitle').innerHTML = '边玩边学，<span>答对就有彩带烟花</span>';
+      $('heroDesc').textContent = '专为孩子设计的启蒙小游戏：看图数数、拼音识字、单词拼写、颜色形状与涂色迷宫；三档难度循序渐进，吉祥物小黄鸡陪着一起闯关，答对还有彩带、星光与连击徽章！';
+    } else {
+      $('heroBadge').textContent = '🎈 9060 款免安装游戏 · 8000 学科乐园 + 800 儿童专区 + 260 经典进阶';
+      $('heroTitle').innerHTML = '打开就开玩，<span>边玩边学更有趣</span>';
+      $('heroDesc').textContent = '物理实验、化学魔法、语文识字、数学思维、美术创作、科学探索，还有动作街机与儿童启蒙，共 9060 款零安装即开即玩；支持三档难度、开局详细规则、答对彩带庆祝，成绩与「最近玩过」自动保存。';
+    }
   }
 
   function renderTabs() {
     document.body.classList.toggle('kids-hub', state.group === 'kids');
+    document.body.classList.toggle('edu-hub', state.group === 'edu');
     updateHeroCopy();
     $('categoryTabs').innerHTML = GROUPS.map((grp) => {
       const count = grp.id === 'favorites' ? state.favorites.length
         : grp.cats ? state.games.filter(g => grp.cats.includes(g.category)).length : state.games.length;
-      const cls = `tab ${state.group === grp.id ? 'active' : ''} ${grp.id === 'kids' ? 'tab-kids' : ''}`;
+      const cls = `tab ${state.group === grp.id ? 'active' : ''} ${grp.id === 'kids' || grp.id === 'edu' ? 'tab-kids' : ''} ${grp.id === 'edu' ? 'tab-edu' : ''}`;
       return `<button class="${cls}" data-group="${grp.id}">${grp.icon} ${grp.name}<span class="num">${count}</span></button>`;
     }).join('');
     $('categoryTabs').querySelectorAll('.tab').forEach((b) => {
@@ -217,7 +230,7 @@
     if (!game) return;
     state.current = id;
     $('hubView').hidden = true; $('playView').hidden = false;
-    document.body.classList.toggle('kids-mode', KIDS.includes(game.category));
+    document.body.classList.toggle('kids-mode', CHILD_CATS.includes(game.category));
     $('playIcon').textContent = game.icon;
     $('playName').textContent = game.name;
     $('playEn').textContent = game.en + ' · ' + (CAT_NAMES[game.category] || game.category);
