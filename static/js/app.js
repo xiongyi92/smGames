@@ -22,7 +22,7 @@
   const PAGE = 120;
 
   const state = {
-    games: [], scores: {}, plays: {}, favorites: [], totalPlays: 0,
+    games: [], scores: {}, plays: {}, recent: {}, favorites: [], totalPlays: 0,
     group: 'all', filter: 'all', query: '', shown: PAGE,
     current: null, instance: null,
   };
@@ -44,6 +44,54 @@
     if (ADVANCE.includes(cat)) return 'advance';
     if (KIDS.includes(cat)) return 'kids';
     return 'all';
+  }
+  function relativeTime(ts) {
+    if (!ts) return '较早';
+    const diff = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+    if (diff < 60) return '刚刚';
+    if (diff < 3600) return `${Math.floor(diff / 60)} 分钟前`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)} 小时前`;
+    if (diff < 172800) return '昨天';
+    const d = new Date(ts * 1000);
+    return `${d.getMonth() + 1}月${d.getDate()}日`;
+  }
+  function playedGames() {
+    const ids = new Set([...Object.keys(state.plays), ...Object.keys(state.recent)]);
+    const list = [];
+    for (const id of ids) {
+      const game = state.games.find(g => g.id === id);
+      if (!game) continue;
+      const history = state.recent[id] || [];
+      const last = history.length ? history[history.length - 1] : null;
+      const lastTs = history.reduce((m, h) => Math.max(m, h.ts || 0), 0);
+      list.push({ game, lastTs, lastScore: last ? last.score : 0, best: state.scores[id] || 0, plays: state.plays[id] || 0 });
+    }
+    return list.sort((a, b) => b.lastTs - a.lastTs || b.plays - a.plays);
+  }
+  function renderRecent() {
+    const list = playedGames();
+    const box = $('recentSection');
+    if (!list.length) { box.hidden = true; return; }
+    box.hidden = false;
+    $('recentSummary').textContent = `共玩过 ${list.length} 款 · 最新玩的排在最前`;
+    $('recentStrip').innerHTML = list.slice(0, 30).map((it, i) => {
+      const g = it.game;
+      const cls = ['kids-math','kids-chinese','kids-english','kids-cognition','kids-play'].includes(g.category) ? 'is-kids' : '';
+      return `<article class="recent-card ${cls}" data-id="${esc(g.id)}" tabindex="0" title="点击重新玩：${esc(g.name)}">
+        ${i === 0 ? '<span class="recent-new">最新</span>' : ''}
+        <div class="recent-icon">${esc(g.icon)}</div>
+        <div class="recent-main">
+          <h4>${esc(g.name)}</h4>
+          <div class="recent-cat">${esc(CAT_NAMES[g.category] || g.category)} · ${esc(stars(g.difficulty))}</div>
+          <div class="recent-meta"><span>🏆 ${it.best}</span><span>🎮 ${it.plays} 次</span></div>
+        </div>
+        <div class="recent-time">${relativeTime(it.lastTs)}<small>上次 ${it.lastScore} 分</small></div>
+      </article>`;
+    }).join('');
+    $('recentStrip').querySelectorAll('.recent-card').forEach(card => {
+      card.onclick = () => openGame(card.dataset.id);
+      card.onkeydown = (e) => { if (e.key === 'Enter') openGame(card.dataset.id); };
+    });
   }
 
   function visibleGames() {
@@ -215,9 +263,12 @@
     try {
       const r = await post('/api/scores', { game_id: id, score });
       state.scores[id] = r.best; state.plays[id] = r.plays; state.totalPlays += 1;
+      const hist = state.recent[id] || (state.recent[id] = []);
+      hist.push({ score, ts: Math.floor(Date.now() / 1000) });
+      if (hist.length > 20) state.recent[id] = hist.slice(-20);
       updateStatsUI(); $('hudBest').textContent = r.best;
       $('resultBest').textContent = r.is_new_best ? '🏆 新纪录！' : `历史最高 ${r.best}`;
-      renderTabs(); renderGrid();
+      renderRecent(); renderTabs(); renderGrid();
     } catch (_) { $('resultBest').textContent = '成绩同步失败'; }
   }
 
@@ -226,7 +277,7 @@
     state.current = null;
     document.body.classList.remove('kids-mode');
     $('playView').hidden = true; $('hubView').hidden = false;
-    renderTabs(); renderSubTabs(); renderGrid();
+    renderRecent(); renderTabs(); renderSubTabs(); renderGrid();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -321,6 +372,7 @@
       const [catalog, store] = await Promise.all([api('/api/games'), api('/api/scores')]);
       state.games = catalog.games;
       state.scores = store.scores; state.plays = store.plays;
+      state.recent = store.recent || {};
       state.favorites = store.favorites; state.totalPlays = store.total_plays;
       const registered = SM.registerDynamic(state.games);
       console.info(`已注册 ${registered} 款配置化游戏，总计 ${SM.ids().length} 款`);
@@ -328,7 +380,7 @@
       console.error(err);
       $('resultLine').textContent = '无法连接后端服务，请以 python server.py 启动后再访问。';
     }
-    updateStatsUI(); renderTabs(); renderSubTabs(); renderGrid();
+    updateStatsUI(); renderRecent(); renderTabs(); renderSubTabs(); renderGrid();
   }
   document.addEventListener('DOMContentLoaded', init);
 })();
