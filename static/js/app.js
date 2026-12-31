@@ -105,8 +105,22 @@
     });
   }
 
+  function updateHeroCopy() {
+    const kids = state.group === 'kids';
+    $('heroBadge').textContent = kids
+      ? '🧸 儿童专区 800 款 · 数学 / 语文 / 英语 / 认知 / 乐园'
+      : '🎈 1060 款免安装游戏 · 60 经典 + 200 进阶 + 800 儿童专区';
+    $('heroTitle').innerHTML = kids
+      ? '边玩边学，<span>答对就有彩带烟花</span>'
+      : '打开就开玩，<span>大人小孩都尽兴</span>';
+    $('heroDesc').textContent = kids
+      ? '专为孩子设计的启蒙小游戏：看图数数、拼音识字、单词拼写、颜色形状与涂色迷宫；三档难度循序渐进，吉祥物小黄鸡陪着一起闯关，答对还有彩带、星光与连击徽章！'
+      : '从动作街机、益智解谜到儿童数学、拼音与英语启蒙，全部零安装即开即玩；支持三档难度、开局详细规则、答对彩带庆祝，成绩与「最近玩过」自动保存，随时接着玩。';
+  }
+
   function renderTabs() {
     document.body.classList.toggle('kids-hub', state.group === 'kids');
+    updateHeroCopy();
     $('categoryTabs').innerHTML = GROUPS.map((grp) => {
       const count = grp.id === 'favorites' ? state.favorites.length
         : grp.cats ? state.games.filter(g => grp.cats.includes(g.category)).length : state.games.length;

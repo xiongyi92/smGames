@@ -91,6 +91,14 @@ main { max-width: 1400px; margin: 0 auto; padding: 28px clamp(18px, 4vw, 52px) 6
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .hero p { margin: 0; color: var(--dim); font-size: 14px; max-width: 620px; line-height: 1.6; }
+.hero-features { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.hero-features span {
+  font-size: 11.5px; font-weight: 600; padding: 5px 11px; border-radius: 999px;
+  background: rgba(255, 255, 255, .09); border: 1px solid var(--line); color: #c9d8f6;
+}
+body.kids-hub .hero-features span {
+  background: rgba(255, 255, 255, .78); border-color: rgba(255, 255, 255, .95); color: #43577f;
+}
 .hero-stats { display: flex; gap: 14px; }
 .hero-stat {
   min-width: 100px; text-align: center; padding: 16px 18px; border-radius: 14px;
