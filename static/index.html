@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小金游戏厅 · 60 款小游戏合集</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="glow glow-a"></div>
+  <div class="glow glow-b"></div>
+
+  <header class="topbar">
+    <div class="brand" id="brandHome">
+      <div class="brand-icon">🪙</div>
+      <div class="brand-text">
+        <h1>小金游戏厅</h1>
+        <span>60 款即点即玩 · HTML5 + Python</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <label class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input id="searchInput" type="search" placeholder="搜索游戏名称、英文名或玩法…" autocomplete="off">
+      </label>
+      <button class="icon-btn" id="randomBtn" title="随机玩一局">🎲</button>
+      <button class="icon-btn" id="muteBtn" title="开关音效">🔊</button>
+      <div class="stat-pill" id="statPill" title="累计游玩次数">🎮 0</div>
+    </div>
+  </header>
+
+  <main id="hubView">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="hero-badge">✨ 精选合集 · 6 大分类 · 60 款独立小游戏</div>
+        <h2>随时来一局，<span>快乐不设限</span></h2>
+        <p>动作、益智、记忆、反应、棋牌、休闲，全部零安装即开即玩，成绩自动保存在本地服务器。</p>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><strong id="heroGames">60</strong><span>款游戏</span></div>
+        <div class="hero-stat"><strong id="heroPlays">0</strong><span>总对局</span></div>
+        <div class="hero-stat"><strong id="heroFavs">0</strong><span>已收藏</span></div>
+      </div>
+    </section>
+
+    <nav class="tabs" id="categoryTabs"></nav>
+    <div class="result-line" id="resultLine"></div>
+    <section class="grid" id="gameGrid"></section>
+    <div class="empty" id="emptyState" hidden>没有找到匹配的游戏，换个关键词试试吧～</div>
+  </main>
+
+  <section id="playView" class="play-view" hidden>
+    <div class="play-header">
+      <button class="back-btn" id="backBtn">← 返回大厅</button>
+      <div class="play-title">
+        <span id="playIcon" class="play-icon"></span>
+        <div>
+          <h2 id="playName"></h2>
+          <small id="playEn"></small>
+        </div>
+      </div>
+      <div class="play-hud">
+        <div class="hud-box"><span>得分</span><strong id="hudScore">0</strong></div>
+        <div class="hud-box"><span>最高</span><strong id="hudBest">0</strong></div>
+        <button class="icon-btn" id="favPlayBtn" title="收藏">🤍</button>
+        <button class="icon-btn" id="restartBtn" title="重新开始 (R)">🔄</button>
+      </div>
+    </div>
+
+    <div class="play-stage">
+      <div class="canvas-shell">
+        <canvas id="gameCanvas" width="640" height="480"></canvas>
+        <div class="result-overlay" id="resultOverlay" hidden>
+          <div class="result-card">
+            <div class="result-emoji" id="resultEmoji">🎉</div>
+            <h3 id="resultTitle">游戏结束</h3>
+            <p id="resultMsg"></p>
+            <div class="result-score">本局得分 <strong id="resultScore">0</strong></div>
+            <div class="result-best" id="resultBest"></div>
+            <div class="result-actions">
+              <button class="btn-primary" id="againBtn">再来一局</button>
+              <button class="btn-ghost" id="resultBackBtn">返回大厅</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="play-side">
+        <div class="side-block">
+          <h4>操作说明</h4>
+          <p id="playControls"></p>
+        </div>
+        <div class="side-block">
+          <h4>游戏简介</h4>
+          <p id="playDesc"></p>
+        </div>
+        <div class="side-block">
+          <h4>实时提示</h4>
+          <p id="playHint" class="hint-text">准备就绪，开始吧！</p>
+        </div>
+        <div class="side-block side-tips">
+          <h4>快捷键</h4>
+          <p><kbd>R</kbd> 重开 · <kbd>Esc</kbd> 返回大厅<br><kbd>M</kbd> 静音开关</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <footer class="footer">小金游戏厅 · 纯 HTML5 Canvas + Python 标准库，无需任何第三方依赖</footer>
+
+  <script src="/static/js/engine.js"></script>
+  <script src="/static/js/games/pack-action.js"></script>
+  <script src="/static/js/games/pack-puzzle.js"></script>
+  <script src="/static/js/games/pack-memory.js"></script>
+  <script src="/static/js/games/pack-reflex.js"></script>
+  <script src="/static/js/games/pack-strategy.js"></script>
+  <script src="/static/js/games/pack-casual.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
