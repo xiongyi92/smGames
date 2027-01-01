@@ -42,6 +42,15 @@
           <span>🎉 答对彩带庆祝</span>
           <span>🕒 最近玩过一键续玩</span>
         </div>
+        <div class="hero-actions">
+          <button class="btn-primary hero-cta" id="heroRandomBtn">🎲 随机开玩一局</button>
+          <button class="btn-ghost hero-cta" id="heroEduBtn">🔬 去学科乐园</button>
+          <button class="btn-ghost hero-cta" id="heroKidsBtn">🧸 去儿童专区</button>
+        </div>
+      </div>
+      <div class="hero-deco" aria-hidden="true">
+        <span class="deco d1">🌈</span><span class="deco d2">⭐</span><span class="deco d3">🎈</span>
+        <span class="deco d4">🧪</span><span class="deco d5">🪐</span><span class="deco d6">🎨</span>
       </div>
       <div class="hero-stats">
         <div class="hero-stat"><strong id="heroGames">9060</strong><span>款游戏</span></div>
@@ -85,6 +94,7 @@
         <div class="hud-box"><span>得分</span><strong id="hudScore">0</strong></div>
         <div class="hud-box"><span>最高</span><strong id="hudBest">0</strong></div>
         <button class="icon-btn rules-btn" id="rulesBtn" title="查看详细游戏规则">📖 规则</button>
+        <button class="icon-btn fx-btn" id="fxBtn" title="开关童趣特效">✨ 特效</button>
         <button class="icon-btn" id="favPlayBtn" title="收藏">🤍</button>
         <button class="icon-btn" id="restartBtn" title="重新开始 (R)">🔄</button>
       </div>
@@ -131,6 +141,7 @@
   <footer class="footer">小金游戏厅 · HTML5 Canvas + Python 标准库打造，零第三方依赖 · 打开浏览器就能玩，成绩自动本地保存</footer>
 
   <script src="/static/js/engine.js"></script>
+  <script src="/static/js/ext/fx_layer.js"></script>
   <script src="/static/js/ext/shared.js"></script>
   <script src="/static/js/ext/general1.js"></script>
   <script src="/static/js/ext/general2.js"></script>

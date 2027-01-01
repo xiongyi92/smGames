@@ -99,7 +99,7 @@ main { max-width: 1400px; margin: 0 auto; padding: 28px clamp(18px, 4vw, 52px) 6
 body.kids-hub .hero-features span {
   background: rgba(255, 255, 255, .78); border-color: rgba(255, 255, 255, .95); color: #43577f;
 }
-.hero-stats { display: flex; gap: 14px; }
+.hero-stats { display: flex; gap: 14px; position: relative; z-index: 2; }
 .hero-stat {
   min-width: 100px; text-align: center; padding: 16px 18px; border-radius: 14px;
   background: rgba(8, 13, 28, .48); border: 1px solid var(--line);
@@ -119,6 +119,7 @@ body.kids-hub .hero-features span {
   background: linear-gradient(90deg, var(--accent), #7bb8ff);
   box-shadow: 0 6px 20px rgba(76, 201, 240, .22);
 }
+.tab.active:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(76, 201, 240, .34); }
 .tab .num { opacity: .7; margin-left: 4px; font-size: 11px; }
 .tab-kids {
   background: linear-gradient(90deg, #ffd166, #f78c6b);
@@ -530,3 +531,122 @@ body.edu-hub .recent-head span { color: #497066; }
 .card[data-cat^="edu-"] .card-tag { background: rgba(255, 255, 255, .72); }
 .card[data-cat^="edu-"] .stars { color: #f08c00; }
 body.kids-mode .rules-panel h4 { color: #ffd43b; }
+
+/* ===== 全平台童趣动效与交互优化 ===== */
+.fx-btn { font-size: 13px; font-weight: 700; padding: 0 12px; border-color: rgba(181, 101, 247, .45); color: #d0bfff; }
+.fx-btn:hover { border-color: #b197fc; background: rgba(177, 151, 252, .14); }
+.fx-btn.fx-off { color: var(--dim); border-color: var(--line); }
+
+.hero { position: relative; overflow: hidden; }
+.hero-copy { position: relative; z-index: 2; }
+.hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.hero-cta { font-size: 13.5px; padding: 10px 20px; border-radius: 999px; box-shadow: 0 8px 22px rgba(0, 0, 0, .18); }
+.hero-cta.btn-primary { background: linear-gradient(90deg, #ff6b6b, #ffa94d, #ffd43b); color: #2a1706; font-weight: 800; }
+.hero-cta:hover { transform: translateY(-3px) scale(1.03); }
+.hero-deco { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+.hero-deco .deco { position: absolute; font-size: 34px; opacity: .55; filter: drop-shadow(0 6px 12px rgba(0,0,0,.2)); animation: floaty 5s ease-in-out infinite; }
+.hero-deco .d1 { right: 14%; top: 12%; animation-delay: -.2s; }
+.hero-deco .d2 { right: 28%; bottom: 10%; font-size: 26px; animation-delay: -1.4s; }
+.hero-deco .d3 { right: 6%; bottom: 16%; font-size: 28px; animation-delay: -2.6s; }
+.hero-deco .d4 { right: 2%; top: 48%; font-size: 30px; animation-delay: -.9s; }
+.hero-deco .d5 { right: 22%; top: 8%; font-size: 24px; animation-delay: -3.2s; }
+.hero-deco .d6 { right: 40%; bottom: 6%; font-size: 28px; animation-delay: -1.9s; }
+body.edu-hub .hero-deco .deco, body.kids-hub .hero-deco .deco { opacity: .78; }
+@keyframes floaty {
+  0%, 100% { transform: translateY(0) rotate(-6deg) scale(1); }
+  50% { transform: translateY(-12px) rotate(8deg) scale(1.12); }
+}
+@keyframes shineSweep {
+  0% { transform: translateX(-140%) rotate(20deg); }
+  100% { transform: translateX(240%) rotate(20deg); }
+}
+@keyframes iconWiggle {
+  0%, 100% { transform: rotate(0) scale(1); }
+  35% { transform: rotate(-9deg) scale(1.12); }
+  70% { transform: rotate(9deg) scale(1.08); }
+}
+@keyframes tabPop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px) rotate(-2deg); }
+}
+.card::after {
+  content: ''; position: absolute; top: 0; left: 0; width: 42%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .16), transparent);
+  transform: translateX(-140%) rotate(20deg); pointer-events: none; opacity: 0;
+}
+.card[data-cat^="kids-"]::after, .card[data-cat^="edu-"]::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
+}
+.card:hover::after { opacity: 1; animation: shineSweep .75s ease-out; }
+.card:hover .card-icon { animation: iconWiggle .55s ease-in-out; }
+.card[data-cat^="kids-"]:hover .card-icon,
+.card[data-cat^="edu-"]:hover .card-icon { animation: iconWiggle .55s ease-in-out; }
+.tab:hover { animation: tabPop .4s ease-in-out; }
+.recent-card:hover .recent-icon { animation: iconWiggle .55s ease-in-out; }
+.recent-new { animation: tabPop 1.8s ease-in-out infinite; }
+
+/* 学科乐园 / 儿童专区：按钮与 Hero 气泡的对比度优化 */
+body.edu-hub .hero-cta.btn-ghost, body.kids-hub .hero-cta.btn-ghost {
+  color: #2b4a44; background: rgba(255, 255, 255, .82); border-color: rgba(255, 255, 255, .95);
+}
+body.edu-hub .hero-cta.btn-ghost:hover, body.kids-hub .hero-cta.btn-ghost:hover {
+  background: #fff; color: #1b4332;
+}
+body.kids-hub .hero-cta.btn-primary, body.edu-hub .hero-cta.btn-primary {
+  box-shadow: 0 8px 20px rgba(255, 146, 43, .38);
+}
+/* 学科乐园：动态渐变描边，让明亮主题更有活力 */
+body.edu-hub .hero {
+  border: 2px solid transparent;
+  background: linear-gradient(135deg, #eafff6, #e7f5ff 45%, #fff4e6 100%) padding-box,
+    linear-gradient(120deg, #38d9a9, #4dabf7, #ffd43b, #f06595, #38d9a9) border-box;
+  background-size: 100% 100%, 300% 300%;
+  animation: eduBorder 9s linear infinite;
+}
+body.edu-hub .hero-deco .deco { animation-duration: 4.4s; }
+body.kids-hub .hero-deco .deco { animation-duration: 4.8s; }
+@keyframes eduBorder {
+  0% { background-position: 0 0, 0% 50%; }
+  50% { background-position: 0 0, 100% 50%; }
+  100% { background-position: 0 0, 0% 50%; }
+}
+/* 卡片悬停光晕：按学科配色 */
+.card[data-cat^="edu-"]:hover { box-shadow: 0 16px 34px rgba(12, 166, 120, .24), 0 0 0 1px rgba(255, 255, 255, .6) inset; }
+.card[data-cat^="kids-"]:hover { box-shadow: 0 16px 34px rgba(255, 146, 43, .26); }
+/* 儿童/学科卡片：顶部小彩带装饰 */
+.card[data-cat^="kids-"], .card[data-cat^="edu-"] { overflow: hidden; }
+.card[data-cat^="kids-"]::before, .card[data-cat^="edu-"]::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px;
+  background: linear-gradient(90deg, #ff6b6b, #ffd43b, #51cf66, #4dabf7, #b197fc);
+  opacity: .85;
+}
+.card[data-cat="edu-physics"]::before { background: linear-gradient(90deg, #4dabf7, #74c0fc); }
+.card[data-cat="edu-chemistry"]::before { background: linear-gradient(90deg, #b197fc, #d0bfff); }
+.card[data-cat="edu-chinese"]::before { background: linear-gradient(90deg, #ffa94d, #ffd43b); }
+.card[data-cat="edu-math"]::before { background: linear-gradient(90deg, #51cf66, #8ce99a); }
+.card[data-cat="edu-art"]::before { background: linear-gradient(90deg, #f06595, #ffdeeb); }
+.card[data-cat="edu-science"]::before { background: linear-gradient(90deg, #20c997, #66d9e8); }
+.card[data-cat^="kids-"]::before { opacity: .7; }
+
+/* 游玩页：特效按钮与提示区的小动效 */
+.fx-btn:not(.fx-off) { text-shadow: 0 0 12px rgba(177, 151, 252, .55); }
+.hint-text { transition: color .2s, transform .2s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-deco .deco, .recent-new, .card:hover .card-icon, .card:hover::after,
+  body.edu-hub .hero, .tab:hover, .recent-card:hover .recent-icon { animation: none; }
+  .hero-cta:hover { transform: none; }
+}
+
+/* 关闭特效时：大厅也安静下来，只保留清晰的静态视觉 */
+body.fx-off-hub .hero-deco .deco,
+body.fx-off-hub .card:hover::after,
+body.fx-off-hub .card:hover .card-icon,
+body.fx-off-hub .recent-new,
+body.fx-off-hub .tab:hover,
+body.fx-off-hub .recent-card:hover .recent-icon { animation: none; }
+body.fx-off-hub .hero-deco .deco { opacity: .34; }
+body.fx-off-hub.edu-hub .hero { animation: none; background-size: 100% 100%, 100% 100%; }
+body.fx-off-hub .hero-cta:hover { transform: none; }
+body.fx-off-hub .card:hover { transform: translateY(-2px); }
+body.fx-off-hub .fx-btn { color: var(--dim); border-color: var(--line); text-shadow: none; }

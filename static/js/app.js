@@ -119,20 +119,27 @@
       $('heroBadge').textContent = '🔬 学科乐园 8000 款 · 物理 / 化学 / 语文 / 数学 / 美术 / 科学';
       $('heroTitle').innerHTML = '玩着学、学着玩，<span>小小科学家出发啦</span>';
       $('heroDesc').textContent = '把课堂知识变成 8000 款可动手的互动小游戏：投篮学重力、配试剂调颜色、接古诗算周长、画对称涂像素；20 个童趣主题 × 10 种玩法模式，三档难度循序渐进，答对还有彩带庆祝与小黄鸡加油！';
+      $('heroEduBtn').textContent = '🎲 随机玩一款学科游戏';
+      $('heroKidsBtn').textContent = '🧸 去儿童专区';
     } else if (kids) {
       $('heroBadge').textContent = '🧸 儿童专区 800 款 · 数学 / 语文 / 英语 / 认知 / 乐园';
       $('heroTitle').innerHTML = '边玩边学，<span>答对就有彩带烟花</span>';
       $('heroDesc').textContent = '专为孩子设计的启蒙小游戏：看图数数、拼音识字、单词拼写、颜色形状与涂色迷宫；三档难度循序渐进，吉祥物小黄鸡陪着一起闯关，答对还有彩带、星光与连击徽章！';
+      $('heroEduBtn').textContent = '🔬 去学科乐园';
+      $('heroKidsBtn').textContent = '🎲 随机玩一款儿童游戏';
     } else {
       $('heroBadge').textContent = '🎈 9060 款免安装游戏 · 8000 学科乐园 + 800 儿童专区 + 260 经典进阶';
       $('heroTitle').innerHTML = '打开就开玩，<span>边玩边学更有趣</span>';
       $('heroDesc').textContent = '物理实验、化学魔法、语文识字、数学思维、美术创作、科学探索，还有动作街机与儿童启蒙，共 9060 款零安装即开即玩；支持三档难度、开局详细规则、答对彩带庆祝，成绩与「最近玩过」自动保存。';
+      $('heroEduBtn').textContent = '🔬 去学科乐园';
+      $('heroKidsBtn').textContent = '🧸 去儿童专区';
     }
   }
 
   function renderTabs() {
     document.body.classList.toggle('kids-hub', state.group === 'kids');
     document.body.classList.toggle('edu-hub', state.group === 'edu');
+    document.body.classList.toggle('fx-off-hub', !!(SM.Fx && !SM.Fx.isEnabled()));
     updateHeroCopy();
     $('categoryTabs').innerHTML = GROUPS.map((grp) => {
       const count = grp.id === 'favorites' ? state.favorites.length
@@ -276,7 +283,11 @@
         state.instance.setRules(rules);
         renderRulesDetail(rules);
       }
+      if (SM.Fx && SM.Fx.announce) SM.Fx.announce(game.icon, game.name);
       state.instance.start();
+      if (SM.Fx && SM.Fx.say && SM.Fx.isEnabled() && !state.instance.rules) {
+        SM.Fx.say(state.instance, SM.choice(['冲呀！加油！🚀', '准备好啦，开始吧！🌟', '今天也要破纪录！🏆']), 'happy', '🐣', 1.6);
+      }
     } catch (err) { console.error(err); setHint('启动失败：' + err.message); }
   }
 
@@ -335,6 +346,14 @@
     const level = SM.getDifficulty();
     $('diffSwitch').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.diff === level));
   }
+  function syncFxUI() {
+    const btn = $('fxBtn');
+    if (!btn || !SM.Fx) return;
+    const on = SM.Fx.isEnabled();
+    btn.textContent = on ? '✨ 特效开' : '✨ 特效关';
+    btn.classList.toggle('fx-off', !on);
+    document.body.classList.toggle('fx-off-hub', !on);
+  }
 
   function bindGlobal() {
     $('diffSwitch').querySelectorAll('button').forEach(b => {
@@ -357,6 +376,23 @@
     $('restartBtn').onclick = () => state.current && launchGame(state.current);
     $('againBtn').onclick = () => state.current && launchGame(state.current);
     $('muteBtn').onclick = () => { SM.setMuted(!SM.isMuted()); $('muteBtn').textContent = SM.isMuted() ? '🔇' : '🔊'; };
+    $('fxBtn').onclick = () => {
+      if (!SM.Fx) return;
+      const on = SM.Fx.setEnabled(!SM.Fx.isEnabled());
+      syncFxUI();
+      setHint(on ? '✨ 童趣特效已开启：得分星星、通关彩带、小黄鸡陪玩' : '已关闭童趣特效');
+    };
+    $('heroRandomBtn').onclick = () => { const list = visibleGames(); if (list.length) openGame(SM.choice(list).id); };
+    $('heroEduBtn').onclick = () => {
+      state.group = 'edu'; state.filter = 'all'; state.shown = PAGE;
+      document.getElementById('categoryTabs').scrollIntoView?.({ behavior: 'smooth' });
+      renderTabs(); renderSubTabs(); renderGrid();
+    };
+    $('heroKidsBtn').onclick = () => {
+      state.group = 'kids'; state.filter = 'all'; state.shown = PAGE;
+      document.getElementById('categoryTabs').scrollIntoView?.({ behavior: 'smooth' });
+      renderTabs(); renderSubTabs(); renderGrid();
+    };
     $('loadMore').onclick = () => { state.shown += PAGE; renderGrid(); };
     $('favPlayBtn').onclick = async () => {
       if (!state.current) return;
@@ -394,7 +430,7 @@
   async function init() {
     bindGlobal();
     try { const saved = localStorage.getItem('smgames_difficulty'); if (saved) SM.setDifficulty(saved); } catch (_) {}
-    syncDifficultyUI();
+    syncDifficultyUI(); syncFxUI();
     try {
       const [catalog, store] = await Promise.all([api('/api/games'), api('/api/scores')]);
       state.games = catalog.games;

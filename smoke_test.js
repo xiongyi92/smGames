@@ -26,7 +26,7 @@ global.localStorage = { getItem: () => null, setItem: noop, removeItem: noop };
 global.devicePixelRatio = 1;
 
 const files = [
-  'static/js/engine.js', 'static/js/ext/shared.js',
+  'static/js/engine.js', 'static/js/ext/fx_layer.js', 'static/js/ext/shared.js',
   'static/js/ext/general1.js', 'static/js/ext/general2.js',
   'static/js/ext/kids1.js', 'static/js/ext/kids2.js',
   'static/js/ext/edu_data.js', 'static/js/ext/edu_phys.js', 'static/js/ext/edu_chem.js',
@@ -69,7 +69,8 @@ for (const diff of diffs) {
           if (typeof score !== 'number' || typeof win !== 'boolean') throw new Error('结算参数错误');
         },
       });
-      g.setup();
+      SM.Fx.announce('🎮', item.name);
+      g.start();
       g.render(ctx);
       g.update(0.016);
       g.render(ctx);
