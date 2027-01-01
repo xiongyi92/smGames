@@ -35,7 +35,7 @@
     games: [], users: [], user: null,
     scores: {}, plays: {}, recent: {}, favorites: [], totalPlays: 0,
     group: 'all', filter: 'all', query: '', shown: PAGE,
-    current: null, instance: null, lastResult: null, fullscreen: false,
+    current: null, instance: null, lastResult: null, fullscreen: false, platformFs: false,
   };
 
   async function api(path, opts) {
@@ -384,6 +384,7 @@
     state.current = id;
     setHash('#play/' + encodeURIComponent(id));
     $('hubView').hidden = true; $('playView').hidden = false;
+    document.body.classList.add('playing');
     document.body.classList.toggle('kids-mode', CHILD_CATS.includes(game.category));
     $('playIcon').textContent = game.icon;
     $('playName').textContent = game.name;
@@ -479,7 +480,7 @@
     state.current = null;
     setHash('');
     hideWiki();
-    document.body.classList.remove('kids-mode');
+    document.body.classList.remove('kids-mode', 'playing');
     $('playView').hidden = true; $('hubView').hidden = false;
     if ($('backTop')) $('backTop').hidden = true;
     renderRecent(); renderTabs(); renderSubTabs(); renderGrid();
@@ -491,9 +492,19 @@
     return { x: (e.clientX - rect.left) * SM.W / rect.width, y: (e.clientY - rect.top) * SM.H / rect.height };
   }
 
-  /* ===== 全屏模式：点击「⛶ 全屏」把游戏舞台铺满整个屏幕，Esc 或再点一次退出 ===== */
+  /* ===== 全屏模式 =====
+   * 平台全屏：顶栏「⛶」或在大厅按 F，把整个游戏厅（大厅 / 百科 / 游玩页）铺满屏幕；
+   * 游戏全屏：游玩页「⛶ 全屏」或游戏中按 F，只把游戏舞台铺满屏幕、收起侧栏。
+   */
+  function fullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  function gameFullscreenElement() {
+    const el = fullscreenElement();
+    return !!(el && el.classList && el.classList.contains('play-stage'));
+  }
   function isFullscreen() {
-    return !!(document.fullscreenElement || document.webkitFullscreenElement || state.fullscreen);
+    return !!(state.fullscreen || gameFullscreenElement());
   }
   function setFullscreenUI(on) {
     state.fullscreen = on;
@@ -510,18 +521,21 @@
   function enterFullscreen() {
     if (!state.current) return;
     setFullscreenUI(true);
+    if (state.platformFs) setPlatformFullscreenUI(false);
     const el = document.querySelector('.play-stage');
     try {
       if (el && el.requestFullscreen) {
         const p = el.requestFullscreen();
         if (p && p.catch) p.catch(() => {});
+      } else if (el && el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
       }
     } catch (_) {}
-    if (SM.Voice && SM.Voice.speak) SM.Voice.speak('全屏模式已开启，按 Esc 键可以退出全屏哦');
-    setHint('⛶ 全屏模式已开启，按 Esc 或再点一次「退出全屏」返回');
+    if (SM.Voice && SM.Voice.speak) SM.Voice.speak('游戏全屏已开启，按 Esc 键可以退出全屏哦');
+    setHint('⛶ 游戏全屏已开启，按 Esc 或再点一次「退出全屏」返回');
   }
   function exitFullscreen() {
-    if (!state.fullscreen && !document.fullscreenElement && !document.webkitFullscreenElement) return;
+    if (!isFullscreen()) return;
     setFullscreenUI(false);
     try {
       if (document.exitFullscreen) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); }
@@ -529,6 +543,51 @@
     } catch (_) {}
   }
   function toggleFullscreen() { if (isFullscreen()) exitFullscreen(); else enterFullscreen(); }
+
+  function isPlatformFullscreen() {
+    return !!(state.platformFs || fullscreenElement() === document.documentElement);
+  }
+  function setPlatformFullscreenUI(on) {
+    state.platformFs = on;
+    const btn = $('platformFsBtn');
+    if (btn) {
+      btn.textContent = on ? '⤡' : '⛶';
+      btn.classList.toggle('is-full', on);
+      btn.title = on ? '退出整个平台全屏 (F)' : '整个平台进入全屏，隐藏浏览器边框 (F)';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    document.body.classList.toggle('platform-fullscreen', on);
+  }
+  function enterPlatformFullscreen() {
+    setPlatformFullscreenUI(true);
+    const el = document.documentElement;
+    const fail = () => {
+      setPlatformFullscreenUI(false);
+      if (state.current) setHint('当前浏览器没有允许网页全屏，可以按 F11 进入全屏');
+    };
+    try {
+      const request = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (request) {
+        const p = request.call(el);
+        if (p && p.catch) p.catch(fail);
+      } else {
+        fail();
+      }
+    } catch (_) { fail(); }
+    if (state.current) setHint('⛶ 整个平台已全屏，按 Esc 或再点一次顶栏「⤡」退出');
+    if (SM.Voice && SM.Voice.speak) SM.Voice.speak('整个平台已进入全屏，按 Esc 可以退出哦', { priority: 2 });
+  }
+  function exitPlatformFullscreen() {
+    if (!state.platformFs && fullscreenElement() !== document.documentElement) return;
+    setPlatformFullscreenUI(false);
+    try {
+      if (document.exitFullscreen) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); }
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } catch (_) {}
+  }
+  function togglePlatformFullscreen() {
+    if (isPlatformFullscreen()) exitPlatformFullscreen(); else enterPlatformFullscreen();
+  }
 
   function bindCanvas() {
     const canvas = $('gameCanvas');
@@ -658,7 +717,7 @@
     view.hidden = false;
     view.innerHTML = SM.Wiki.render(wikiCtx());
     bindWiki();
-    document.body.classList.remove('kids-mode', 'kids-hub', 'edu-hub');
+    document.body.classList.remove('kids-mode', 'kids-hub', 'edu-hub', 'playing');
     if ($('backTop')) $('backTop').hidden = true;
     setHash('#wiki' + (target ? '/' + encodeURIComponent(target) : ''));
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -766,9 +825,13 @@
     $('rulesBtn').onclick = () => { if (state.instance) state.instance.toggleRules(); };
     $('restartBtn').onclick = () => state.current && launchGame(state.current);
     if ($('fullscreenBtn')) $('fullscreenBtn').onclick = () => toggleFullscreen();
+    if ($('platformFsBtn')) $('platformFsBtn').onclick = () => togglePlatformFullscreen();
     const syncFs = () => {
-      const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
-      if (state.fullscreen !== on) setFullscreenUI(on);
+      const el = fullscreenElement();
+      const gameOn = !!(el && el.classList && el.classList.contains('play-stage'));
+      if (state.fullscreen !== gameOn) setFullscreenUI(gameOn);
+      const platformOn = el === document.documentElement;
+      if (state.platformFs !== platformOn) setPlatformFullscreenUI(platformOn);
     };
     document.addEventListener('fullscreenchange', syncFs);
     document.addEventListener('webkitfullscreenchange', syncFs);
@@ -853,14 +916,19 @@
       const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
       const k = SM.normKey(e);
       if (!typing && k === 'esc' && $('wikiView') && !$('wikiView').hidden) { closeWiki(); return; }
-      if (!state.current || typing) return;
+      if (typing) return;
+      if (!state.current) {
+        if (k === 'f' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) togglePlatformFullscreen();
+        return;
+      }
       if (['left', 'right', 'up', 'down', 'space'].includes(k)) e.preventDefault();
       if (k === 'esc') {
-        if (state.instance && state.instance._rulesOpen) { state.instance.hideRules(); return; }
-        if (state.fullscreen || document.fullscreenElement || document.webkitFullscreenElement) { exitFullscreen(); return; }
+        if (state.instance && state.instance._rulesOpen) { e.preventDefault(); state.instance.hideRules(); return; }
+        if (isFullscreen()) { e.preventDefault(); exitFullscreen(); return; }
+        if (state.platformFs) { e.preventDefault(); exitPlatformFullscreen(); return; }
         backToHub(); return;
       }
-      if (k === 'f' && !e.repeat) { toggleFullscreen(); return; }
+      if (k === 'f' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { toggleFullscreen(); return; }
       if (k === 'r' && !e.repeat) { launchGame(state.current); return; }
       if (k === 'm' && !e.repeat) { $('muteBtn').click(); return; }
       if (k === 'v' && !e.repeat) { toggleVoice(); return; }

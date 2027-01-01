@@ -29,7 +29,7 @@ body {
 
 .topbar, main, .play-view, .footer { position: relative; z-index: 1; }
 .topbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
   padding: 18px clamp(18px, 4vw, 52px);
   border-bottom: 1px solid var(--line);
   background: rgba(8, 12, 24, 0.78);
@@ -45,7 +45,7 @@ body {
 }
 .brand-text h1 { margin: 0; font-size: 20px; letter-spacing: .5px; }
 .brand-text span { font-size: 12px; color: var(--dim); }
-.top-actions { display: flex; align-items: center; gap: 10px; }
+.top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; justify-content: flex-end; }
 .search-wrap {
   display: flex; align-items: center; gap: 8px;
   background: var(--surface-2); border: 1px solid var(--line);
@@ -720,9 +720,6 @@ body.kids-mode .result-user { color: #5b7098; }
   .user-chip .user-name { display: none; }
   .user-chip { padding: 4px 7px 4px 5px; }
 }
-@media (max-width: 900px) {
-  .user-chip .user-name { display: inline; }
-}
 @media (max-width: 600px) {
   .user-switch { order: -1; }
   .user-chip .user-name { display: none; }
@@ -1055,7 +1052,12 @@ body.kids-mode ::selection, body.kids-hub ::selection, body.edu-hub ::selection 
   .wiki-card:hover, .wiki-nav-item:hover, .wiki-cat-chip:hover { transform: none; }
 }
 
-/* ===== 游戏全屏模式 ===== */
+/* ===== 平台 / 游戏全屏模式 ===== */
+.icon-btn.platform-fs-btn { color: var(--gold); }
+.icon-btn.platform-fs-btn:hover { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 209, 102, .16); }
+.icon-btn.platform-fs-btn.is-full { background: linear-gradient(135deg, #ffd166, #ff9f1c); color: #1b1300; border-color: transparent; }
+body.playing .platform-fs-btn { display: none; }
+body.platform-fullscreen .topbar { background: rgba(8, 12, 24, .92); }
 .icon-btn.fs-btn {
   background: linear-gradient(135deg, #1f2a4a, #16203a);
   border: 1px solid var(--line-strong); color: var(--gold);
