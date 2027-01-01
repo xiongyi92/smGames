@@ -423,6 +423,7 @@
     if (state.instance) { state.instance.dispose(); state.instance = null; }
     state.current = null;
     setHash('');
+    hideWiki();
     document.body.classList.remove('kids-mode');
     $('playView').hidden = true; $('hubView').hidden = false;
     if ($('backTop')) $('backTop').hidden = true;
@@ -537,6 +538,119 @@
     V.speak(text, { priority: 3, force: true });
   }
 
+  /* ===== 玩法百科（Wiki）：帮助中心 + 分类图鉴 + 玩法引擎速查 ===== */
+  function wikiCtx() {
+    return {
+      games: state.games,
+      catInfo: CAT_INFO,
+      catNames: CAT_NAMES,
+      groups: GROUPS,
+      diff: SM.getDifficulty(),
+      diffLabel: SM.getDifficultyLabel(),
+      favCount: state.favorites.length,
+    };
+  }
+  function hideWiki() {
+    const view = $('wikiView');
+    if (view) view.hidden = true;
+  }
+  function openWiki(target) {
+    const view = $('wikiView');
+    if (!view || !SM.Wiki) { setHint('百科模块加载失败'); return; }
+    if (state.instance) { state.instance.dispose(); state.instance = null; }
+    state.current = null;
+    $('hubView').hidden = true; $('playView').hidden = true;
+    view.hidden = false;
+    view.innerHTML = SM.Wiki.render(wikiCtx());
+    bindWiki();
+    document.body.classList.remove('kids-mode', 'kids-hub', 'edu-hub');
+    if ($('backTop')) $('backTop').hidden = true;
+    setHash('#wiki' + (target ? '/' + encodeURIComponent(target) : ''));
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (target) scrollToWiki('wiki-' + target, true);
+    updateWikiActive();
+  }
+  function closeWiki() {
+    hideWiki();
+    $('hubView').hidden = false;
+    setHash('');
+    renderRecent(); renderTabs(); renderSubTabs(); renderGrid();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  function scrollToWiki(id, instant) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - 92;
+    window.scrollTo({ top: Math.max(0, top), behavior: instant ? 'auto' : 'smooth' });
+  }
+  function updateWikiActive() {
+    const view = $('wikiView');
+    if (!view || view.hidden) return;
+    let cur = null;
+    view.querySelectorAll('.wiki-sec').forEach((s) => {
+      if (!s.hidden && s.getBoundingClientRect().top <= 150) cur = s.id;
+    });
+    view.querySelectorAll('.wiki-nav-item').forEach((b) => b.classList.toggle('active', b.dataset.target === cur));
+  }
+  function applyWikiSearch(q) {
+    const body = $('wikiBody');
+    if (!body || !SM.Wiki) return;
+    const query = String(q || '');
+    SM.Wiki.filter(body, query);
+    const anySec = Array.from(body.querySelectorAll('.wiki-sec')).some((s) => !s.hidden);
+    const empty = $('wikiEmpty');
+    if (empty) empty.hidden = !query.trim() || anySec;
+    const sum = $('wikiEngSum');
+    if (sum) {
+      const rows = Array.from(body.querySelectorAll('.wiki-eng-row'));
+      const hit = rows.filter((r) => !r.hidden).length;
+      sum.textContent = query.trim()
+        ? `筛选出 ${hit} / ${rows.length} 套玩法`
+        : `共 ${rows.length} 套玩法，当前难度：${SM.getDifficultyLabel()}`;
+    }
+    const clear = $('wikiSearchClear');
+    if (clear) clear.hidden = !query;
+  }
+  function bindWiki() {
+    const view = $('wikiView');
+    if (!view) return;
+    view.querySelectorAll('.wiki-nav-item').forEach((b) => {
+      b.onclick = () => {
+        scrollToWiki(b.dataset.target);
+        view.querySelectorAll('.wiki-nav-item').forEach((x) => x.classList.toggle('active', x === b));
+      };
+    });
+    const input = $('wikiSearch');
+    if (input) {
+      input.oninput = () => applyWikiSearch(input.value);
+      input.onkeydown = (e) => { if (e.key === 'Escape') { input.value = ''; applyWikiSearch(''); } };
+    }
+    const clear = $('wikiSearchClear');
+    if (clear) clear.onclick = () => { if (input) { input.value = ''; input.focus(); } applyWikiSearch(''); };
+    view.querySelectorAll('.wiki-play').forEach((b) => {
+      b.onclick = () => { hideWiki(); openGame(b.dataset.play); };
+    });
+    view.querySelectorAll('[data-group]').forEach((b) => {
+      b.onclick = () => {
+        state.group = b.dataset.group;
+        state.filter = b.dataset.filter || 'all';
+        state.shown = PAGE;
+        hideWiki();
+        $('hubView').hidden = false;
+        setHash('');
+        renderRecent(); renderTabs(); renderSubTabs(); renderGrid();
+        const tabs = $('categoryTabs');
+        if (tabs && tabs.scrollIntoView) tabs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    });
+    const back = $('wikiBackBtn');
+    if (back) back.onclick = closeWiki;
+    view.querySelectorAll('.wiki-sec').forEach((s) => {
+      if (!s.querySelector('[data-wiki-item]')) s.dataset.search = (s.textContent || '').toLowerCase();
+    });
+    applyWikiSearch(input ? input.value : '');
+  }
+
   function bindGlobal() {
     $('diffSwitch').querySelectorAll('button').forEach(b => {
       b.onclick = () => {
@@ -584,6 +698,11 @@
       try { localStorage.setItem('smgames_voice_rate', String(r)); } catch (_) {}
       if ($('voiceRateVal')) $('voiceRateVal').textContent = Number(r).toFixed(2) + '×';
     };
+    if ($('wikiBtn')) $('wikiBtn').onclick = () => {
+      const view = $('wikiView');
+      if (view && !view.hidden) closeWiki(); else openWiki();
+    };
+    if ($('wikiFootBtn')) $('wikiFootBtn').onclick = () => openWiki();
     $('heroRandomBtn').onclick = () => { const list = visibleGames(); if (list.length) openGame(SM.choice(list).id); };
     $('heroEduBtn').onclick = () => {
       state.group = 'edu'; state.filter = 'all'; state.shown = PAGE;
@@ -615,13 +734,15 @@
       window.addEventListener('scroll', () => {
         const hubVisible = $('hubView') && !$('hubView').hidden;
         backTop.hidden = !(hubVisible && window.scrollY > 520);
+        updateWikiActive();
       }, { passive: true });
     }
     $('randomBtn').onclick = () => { const list = visibleGames(); if (list.length) openGame(SM.choice(list).id); };
     window.addEventListener('keydown', (e) => {
       const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
-      if (!state.current || typing) return;
       const k = SM.normKey(e);
+      if (!typing && k === 'esc' && $('wikiView') && !$('wikiView').hidden) { closeWiki(); return; }
+      if (!state.current || typing) return;
       if (['left', 'right', 'up', 'down', 'space'].includes(k)) e.preventDefault();
       if (k === 'esc') {
         if (state.instance && state.instance._rulesOpen) { state.instance.hideRules(); return; }
@@ -670,12 +791,18 @@
       $('resultLine').textContent = '无法连接后端服务，请以 python server.py 启动后再访问。';
     }
     updateStatsUI(); renderUserSwitch(); renderRecent(); renderTabs(); renderSubTabs(); renderGrid();
-    // 支持 #play/<游戏ID> 深链：刷新页面或分享链接可直接进入对应游戏
+    // 支持 #play/<游戏ID> 与 #wiki[/<主题>] 深链：刷新页面或分享链接可直接进入
     try {
-      const m = /^#play\/(.+)$/.exec(location.hash || '');
-      if (m) {
-        const id = decodeURIComponent(m[1]);
-        if (state.games.some((g) => g.id === id)) openGame(id);
+      const hash = location.hash || '';
+      const mw = /^#wiki(?:\/(.+))?$/.exec(hash);
+      if (mw) {
+        openWiki(mw[1] ? decodeURIComponent(mw[1]) : '');
+      } else {
+        const m = /^#play\/(.+)$/.exec(hash);
+        if (m) {
+          const id = decodeURIComponent(m[1]);
+          if (state.games.some((g) => g.id === id)) openGame(id);
+        }
       }
     } catch (_) {}
   }

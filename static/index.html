@@ -29,6 +29,7 @@
       <button class="icon-btn" id="randomBtn" title="随机玩一局">🎲</button>
       <button class="icon-btn" id="muteBtn" title="开关音效">🔊</button>
       <button class="icon-btn voice-btn" id="voiceTopBtn" title="开关语音引导 (V)" aria-pressed="true">🗣️</button>
+      <button class="icon-btn wiki-btn" id="wikiBtn" title="玩法百科 / 帮助">📚</button>
       <div class="stat-pill" id="statPill" title="累计游玩次数">🎮 0</div>
     </div>
   </header>
@@ -168,9 +169,11 @@
     </div>
   </section>
 
+  <section id="wikiView" class="wiki-view" hidden></section>
+
   <button class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部" hidden>↑</button>
 
-  <footer class="footer">小金游戏厅 · HTML5 Canvas + Python 标准库打造，零第三方依赖 · 熊学宇 / 熊学浩 两位玩家各自保存成绩、收藏与最近玩过 · 双击桌面快捷方式即可打开</footer>
+  <footer class="footer">小金游戏厅 · HTML5 Canvas + Python 标准库打造，零第三方依赖 · 熊学宇 / 熊学浩 两位玩家各自保存成绩、收藏与最近玩过 · 双击桌面快捷方式即可打开 · <button class="footer-link" id="wikiFootBtn">📚 玩法百科</button></footer>
 
   <script src="/static/js/engine.js"></script>
   <script src="/static/js/ext/fx_layer.js"></script>
@@ -194,6 +197,7 @@
   <script src="/static/js/games/pack-strategy.js"></script>
   <script src="/static/js/games/pack-casual.js"></script>
   <script src="/static/js/rules.js"></script>
+  <script src="/static/js/wiki.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>
