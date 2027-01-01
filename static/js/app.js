@@ -44,7 +44,7 @@
   const PAGE = 120;
   const AUTO_NEXT_SEC = 5;
 
-  const autoNext = { ticker: 0, nextId: null, remain: 0 };
+  const autoNext = { ticker: 0, nextId: null, remain: 0, skipRules: false };
 
   const state = {
     games: [], users: [], user: null,
@@ -620,6 +620,7 @@
     if (autoNext.ticker) { clearInterval(autoNext.ticker); autoNext.ticker = 0; }
     autoNext.nextId = null;
     autoNext.remain = 0;
+    autoNext.skipRules = false;
     const box = $('resultNext');
     if (box) box.hidden = true;
   }
@@ -629,6 +630,43 @@
     let list = visibleGames();
     if (!list.some((g) => g.id === state.current)) list = state.games.filter((g) => g.category === cur.category);
     if (list.length < 2) return null;
+    /* 应用题按「同年级 → 同题型题号」顺延，练完一类再换下一类；
+     * 大厅仍按题型交错展示，两种顺序互不影响。 */
+    if (isWordGame(cur)) {
+      const grade = list.filter((g) => isWordGame(g) && g.category === cur.category);
+      if (grade.length > 1) {
+        const tIdx = new Map();
+        for (const g of grade) {
+          const t = topicOf(g);
+          if (!tIdx.has(t)) tIdx.set(t, tIdx.size);
+        }
+        const numOf = (g) => {
+          const m = String(g.name || '').match(/第(\d+)题/);
+          return m ? Number(m[1]) : 0;
+        };
+        const ordered = grade.slice().sort((a, b) => {
+          const ta = tIdx.get(topicOf(a)) || 0, tb = tIdx.get(topicOf(b)) || 0;
+          if (ta !== tb) return ta - tb;
+          return numOf(a) - numOf(b) || a.id.localeCompare(b.id);
+        });
+        const wi = ordered.findIndex((g) => g.id === cur.id);
+        if (wi >= 0 && wi < ordered.length - 1) return ordered[wi + 1];
+        if (wi === ordered.length - 1) {
+          const hasOtherGrade = list.some((g) => isWordGame(g) && g.category !== cur.category);
+          if (!hasOtherGrade) return ordered[0].id !== cur.id ? ordered[0] : null;
+        }
+      }
+      const words = list.filter(isWordGame).sort((a, b) => {
+        const ca = WORD.indexOf(a.category), cb = WORD.indexOf(b.category);
+        if (ca !== cb) return ca - cb;
+        return a.id.localeCompare(b.id);
+      });
+      if (words.length > 1) {
+        const wi = words.findIndex((g) => g.id === cur.id);
+        const next = words[(wi + 1) % words.length];
+        return next && next.id !== cur.id ? next : null;
+      }
+    }
     const i = list.findIndex((g) => g.id === state.current);
     const next = list[(i + 1) % list.length];
     return next && next.id !== state.current ? next : null;
@@ -642,8 +680,10 @@
     const next = nextGameOf();
     const box = $('resultNext');
     if (!next || !box) return;
+    const cur = state.games.find((g) => g.id === state.current);
     autoNext.nextId = next.id;
     autoNext.remain = AUTO_NEXT_SEC;
+    autoNext.skipRules = !!(cur && isWordGame(cur) && isWordGame(next));
     box.hidden = false;
     if ($('nextName')) $('nextName').textContent = `下一关：${next.icon} ${next.name}`;
     paintAutoNext();
@@ -652,8 +692,9 @@
       autoNext.remain -= 1;
       if (autoNext.remain <= 0) {
         const id = autoNext.nextId;
+        const skipRules = autoNext.skipRules;
         clearAutoNext();
-        if (id) openGame(id);
+        if (id) openGame(id, { skipRules });
         return;
       }
       paintAutoNext();
@@ -661,7 +702,7 @@
     }, 1000);
   }
 
-  function openGame(id) {
+  function openGame(id, opts = {}) {
     const game = state.games.find((g) => g.id === id);
     if (!game) return;
     clearAutoNext();
@@ -679,7 +720,7 @@
     $('hudScore').textContent = '0';
     $('hudBest').textContent = state.scores[id] || 0;
     updateFavButton(); setHint('准备就绪，开始吧！');
-    launchGame(id);
+    launchGame(id, opts);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -698,7 +739,7 @@
       ${row('小贴士', r.tip, '💡')}`;
   }
 
-  function launchGame(id) {
+  function launchGame(id, opts = {}) {
     clearAutoNext();
     if (state.instance) { state.instance.dispose(); state.instance = null; }
     $('resultOverlay').hidden = true;
@@ -720,6 +761,7 @@
       if (SM.Fx && SM.Fx.announce) SM.Fx.announce(game.icon, game.name);
       if (SM.Voice && SM.Voice.announce) SM.Voice.announce(game.name);
       state.instance.start();
+      if (opts && opts.skipRules) state.instance.hideRules();
       if (SM.Fx && SM.Fx.say && SM.Fx.isEnabled() && !state.instance.rules) {
         SM.Fx.say(state.instance, SM.choice(['冲呀！加油！🚀', '准备好啦，开始吧！🌟', '今天也要破纪录！🏆']), 'happy', '🐣', 1.6);
       }
@@ -1127,8 +1169,9 @@
     $('againBtn').onclick = () => { clearAutoNext(); if (state.current) launchGame(state.current); };
     if ($('nextNowBtn')) $('nextNowBtn').onclick = () => {
       const id = autoNext.nextId;
+      const skipRules = autoNext.skipRules;
       clearAutoNext();
-      if (id) openGame(id);
+      if (id) openGame(id, { skipRules });
     };
     if ($('nextCancelBtn')) $('nextCancelBtn').onclick = () => {
       clearAutoNext();

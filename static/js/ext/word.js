@@ -82,7 +82,7 @@
         st.gain = Math.max(25, 100 - st.wrong * 25);
         g.addScore(st.gain);
         if (K.setMood) K.setMood('cheer');
-        if (typeof g.celebrate === 'function') g.celebrate({ text: '答对啦！⭐', combo: 1 });
+        if (typeof g.celebrate === 'function') g.celebrate({ text: '答对啦！⭐', combo: 1, light: true });
         else g.beep(880, 0.12, 'triangle');
         g.hint(`答对啦！答案：${c.answerText}，看看分步解析`);
         reveal(true);
@@ -263,9 +263,9 @@
 
         const wait = st.win ? WAIT_WIN : WAIT_LOSE;
         const left = Math.max(0, Math.ceil(wait - (g.time - st.enterAt)));
-        text(ctx, `${left} 秒后自动${st.win ? '继续' : '结束'}，也可以点按钮`, W / 2, 364, 12, '#62779f', 'center', '600');
+        text(ctx, `${left} 秒后自动结算，也可以点按钮`, W / 2, 364, 12, '#62779f', 'center', '600');
         K.kidButton(ctx, FINISH_BTN.x, FINISH_BTN.y, FINISH_BTN.w, FINISH_BTN.h,
-          st.win ? '继续下一题 →' : '结束本关', st.win ? '#51cf66' : '#4dabf7', 18);
+          st.win ? '完成本题 →' : '结束本关', st.win ? '#51cf66' : '#4dabf7', 18);
       }
     };
   };
