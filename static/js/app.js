@@ -7,6 +7,17 @@
   const EDU = ['edu-physics', 'edu-chemistry', 'edu-biology', 'edu-chinese', 'edu-math', 'edu-art', 'edu-science'];
   const WORD = ['word-g1', 'word-g2', 'word-g3', 'word-g4', 'word-g5', 'word-g6'];
   const CHILD_CATS = [...KIDS, ...EDU, ...WORD];
+  /* 儿童专区二级/三级筛选：板块 → 学科或年级 → 学段或题型 */
+  const KID_STAGES = [
+    '幼儿园小班', '幼儿园中班', '幼儿园大班', '幼小衔接',
+    '一年级上', '一年级下', '二年级上', '二年级下',
+    '三年级上', '三年级下', '四年级上', '四年级下',
+    '五年级上', '五年级下', '六年级上', '六年级下',
+  ];
+  const GRADE_LABEL = {
+    'word-g1': '一年级', 'word-g2': '二年级', 'word-g3': '三年级',
+    'word-g4': '四年级', 'word-g5': '五年级', 'word-g6': '六年级',
+  };
   const CAT_INFO = {
     action: ['动作街机', '🚀'], puzzle: ['益智逻辑', '🧩'], memory: ['记忆脑力', '🧠'],
     reflex: ['反应挑战', '⚡'], strategy: ['棋牌策略', '♟️'], casual: ['休闲技巧', '🎯'],
@@ -25,8 +36,7 @@
   const GROUPS = [
     { id: 'all', name: '全部游戏', icon: '🎮', cats: null },
     { id: 'edu', name: '学科乐园', icon: '🔬', cats: EDU },
-    { id: 'kids', name: '儿童专区', icon: '🧸', cats: KIDS },
-    { id: 'word', name: '应用题', icon: '📝', cats: WORD },
+    { id: 'kids', name: '儿童专区', icon: '🧸', cats: [...KIDS, ...WORD] },
     { id: 'classic', name: '经典', icon: '✨', cats: CLASSIC },
     { id: 'advance', name: '进阶', icon: '🔥', cats: ADVANCE },
     { id: 'favorites', name: '我的收藏', icon: '❤️', cats: null },
@@ -39,7 +49,7 @@
   const state = {
     games: [], users: [], user: null,
     scores: {}, plays: {}, recent: {}, favorites: [], totalPlays: 0,
-    group: 'all', filter: 'all', query: '', shown: PAGE,
+    group: 'all', filter: 'all', section: 'all', stage: 'all', topic: 'all', query: '', shown: PAGE,
     current: null, instance: null, lastResult: null, fullscreen: false, platformFs: false,
   };
 
@@ -69,11 +79,19 @@
   function groupOf(cat) {
     if (CLASSIC.includes(cat)) return 'classic';
     if (ADVANCE.includes(cat)) return 'advance';
-    if (KIDS.includes(cat)) return 'kids';
-    if (WORD.includes(cat)) return 'word';
+    if (KIDS.includes(cat) || WORD.includes(cat)) return 'kids';
     if (EDU.includes(cat)) return 'edu';
     return 'all';
   }
+  function stageOf(g) {
+    const n = g && g.cfg ? Number(g.cfg.stage) : NaN;
+    return Number.isFinite(n) ? n : null;
+  }
+  function topicOf(g) {
+    return (g && g.cfg && g.cfg.topic) || '';
+  }
+  function isKidGame(g) { return KIDS.includes(g.category); }
+  function isWordGame(g) { return WORD.includes(g.category); }
   function relativeTime(ts) {
     if (!ts) return '较早';
     const diff = Math.max(0, Math.floor(Date.now() / 1000) - ts);
@@ -145,33 +163,46 @@
     }
     return out;
   }
+  function mixLists(a, b, ratioA, ratioB) {
+    const out = [];
+    let i = 0, j = 0;
+    while (i < a.length || j < b.length) {
+      for (let k = 0; k < ratioA && i < a.length; k++) out.push(a[i++]);
+      for (let k = 0; k < ratioB && j < b.length; k++) out.push(b[j++]);
+      if (i >= a.length && j >= b.length) break;
+    }
+    return out;
+  }
+  function topicOrder(list) {
+    const idx = new Map();
+    for (const g of list) {
+      let per = idx.get(g.category);
+      if (!per) { per = new Map(); idx.set(g.category, per); }
+      const t = topicOf(g);
+      if (!per.has(t)) per.set(t, per.size);
+    }
+    return interleave(list, (g) => {
+      const per = idx.get(g.category);
+      const ti = (per && per.get(topicOf(g))) || 0;
+      const gi = Math.max(0, WORD.indexOf(g.category));
+      return String(ti).padStart(2, '0') + '|' + String(gi).padStart(2, '0');
+    });
+  }
   function diverseOrder(list) {
-    if (!list.length || state.filter !== 'all' || state.query) return list;
-    if (state.group === 'kids') {
-      /* 学段 × 学科轮流：前 80 款覆盖幼儿园小班到六年级下的五个学科 */
-      return interleave(list, (g) => {
-        const stage = g.cfg && Number.isFinite(Number(g.cfg.stage)) ? Number(g.cfg.stage) : 0;
-        const ci = Math.max(0, KIDS.indexOf(g.category));
-        return String(stage).padStart(2, '0') + '|' + String(ci).padStart(2, '0');
-      });
-    }
-    if (state.group === 'word') {
-      /* 年级 × 题型轮流：前 62 款覆盖一至六年级的全部题型 */
-      const topicIdx = new Map();
-      for (const g of list) {
-        let perGrade = topicIdx.get(g.category);
-        if (!perGrade) { perGrade = new Map(); topicIdx.set(g.category, perGrade); }
-        const topic = (g.cfg && g.cfg.topic) || '';
-        if (!perGrade.has(topic)) perGrade.set(topic, perGrade.size);
-      }
-      return interleave(list, (g) => {
-        const gi = Math.max(0, WORD.indexOf(g.category));
-        const perGrade = topicIdx.get(g.category);
-        const ti = (perGrade && perGrade.get((g.cfg && g.cfg.topic) || '')) || 0;
-        return String(ti).padStart(2, '0') + '|' + String(gi).padStart(2, '0');
-      });
-    }
-    return list;
+    if (!list.length || state.group !== 'kids') return list;
+    /* 儿童游戏按 学段 × 学科 轮流；应用题按 题型 × 年级 轮流；
+     * 「全部」板块再把两边按 2:1 穿插，前 120 款不会只剩同一类。 */
+    const kids = list.filter(isKidGame);
+    const words = list.filter(isWordGame);
+    const kidOrdered = kids.length ? interleave(kids, (g) => {
+      const s = stageOf(g);
+      const ci = Math.max(0, KIDS.indexOf(g.category));
+      return String(s == null ? 99 : s).padStart(2, '0') + '|' + String(ci).padStart(2, '0');
+    }) : [];
+    const wordOrdered = words.length ? topicOrder(words) : [];
+    if (state.section === 'kids') return kidOrdered;
+    if (state.section === 'word') return wordOrdered;
+    return mixLists(kidOrdered, wordOrdered, 2, 1);
   }
 
   function visibleGames() {
@@ -179,6 +210,13 @@
     const list = state.games.filter((g) => {
       if (state.group === 'favorites' && !state.favorites.includes(g.id)) return false;
       if (state.group !== 'all' && state.group !== 'favorites' && groupOf(g.category) !== state.group) return false;
+      if (state.group === 'kids') {
+        if (state.section === 'kids' && !isKidGame(g)) return false;
+        if (state.section === 'word' && !isWordGame(g)) return false;
+        if (state.section === 'all' && !isKidGame(g) && !isWordGame(g)) return false;
+        if (state.stage !== 'all' && (!isKidGame(g) || stageOf(g) !== state.stage)) return false;
+        if (state.topic !== 'all' && (!isWordGame(g) || topicOf(g) !== state.topic)) return false;
+      }
       if (state.filter !== 'all' && g.category !== state.filter) return false;
       if (!q) return true;
       return (g.name + ' ' + g.en + ' ' + g.desc + ' ' + CAT_NAMES[g.category]).toLowerCase().includes(q);
@@ -187,62 +225,221 @@
   }
 
   function updateHeroCopy() {
-    const kids = state.group === 'kids';
-    const edu = state.group === 'edu';
-    const word = state.group === 'word';
+    const inKids = state.group === 'kids';
+    const inEdu = state.group === 'edu';
     const u = state.user;
     if ($('heroHello')) {
       $('heroHello').textContent = u
         ? `${u.avatar || '👋'} ${u.name}，欢迎回来！已玩 ${u.total_plays} 局 · 收藏 ${u.favorites} 款`
         : '👋 欢迎回来';
     }
-    if (edu) {
+    if (inEdu) {
       $('heroBadge').textContent = '🧬 学科乐园 16800 款 · 物理 / 化学 / 生物 / 语文 / 数学 / 美术 / 科学';
       $('heroTitle').innerHTML = '玩着学、学着玩，<span>小小科学家出发啦</span>';
       $('heroDesc').textContent = '把课堂知识变成 16800 款可动手的互动小游戏：投篮学重力、调电路点灯泡、配试剂调颜色、认动物排食物链、接古诗算周长、画对称涂像素；20 个童趣主题 × 10 种玩法模式，三档难度循序渐进，答对还有彩带庆祝与小黄鸡加油，还会用语音把规则和鼓励读出来！';
       $('heroEduBtn').textContent = '🎲 随机玩一款学科游戏';
       $('heroKidsBtn').textContent = '🧸 去儿童专区';
-      $('heroWordBtn').textContent = '📝 去应用题';
-    } else if (kids) {
-      $('heroBadge').textContent = '🧸 儿童专区 8000 款 · 幼儿园到六年级 · 数学 / 语文 / 英语 / 认知 / 乐园';
-      $('heroTitle').innerHTML = '边玩边学，<span>答对就有彩带烟花</span>';
-      $('heroDesc').textContent = '专为孩子设计的 8000 款启蒙小游戏：从幼儿园小班到六年级下共 16 个学段，看图数数、拼音识字、单词拼写、颜色形状、翻牌拼图、涂色迷宫；数学数字范围随年级逐步放大，三档难度循序渐进，吉祥物小黄鸡陪着一起闯关，答对还有彩带、星光与连击徽章，语音小老师会读规则、念题目、夸宝贝！列表每次展示 120 款，点「加载更多」继续翻，或用上方子分类按学科筛选。';
-      $('heroEduBtn').textContent = '🔬 去学科乐园';
-      $('heroKidsBtn').textContent = '🎲 随机玩一款儿童游戏';
-      $('heroWordBtn').textContent = '📝 去应用题';
-    } else if (word) {
+      $('heroWordBtn').textContent = '📝 应用题 8000';
+    } else if (inKids && state.section === 'word') {
       $('heroBadge').textContent = '📝 小学数学应用题 8000 道 · 一年级到六年级 · 62 类题型 · 每题都有分步解析';
       $('heroTitle').innerHTML = '读题、列式、作答，<span>把应用题变成闯关</span>';
-      $('heroDesc').textContent = '按年级划分的 8000 道小学数学应用题：一年级加减与比多比少，二年级乘除与单位换算，三年级周长面积与有余数除法，四年级速度总价与鸡兔同笼，五年级小数、面积与相遇问题，六年级分数、百分数、圆与圆柱圆锥。每题独立成关，支持选择或数字键盘作答，答对后展示分步解析，通关倒数 5 秒自动进入下一题。列表每次展示 120 道，点「加载更多」继续翻。';
+      $('heroDesc').textContent = '已进入「儿童专区 › 应用题」：一年级加减与比多比少，二年级乘除与单位换算，三年级周长面积与有余数除法，四年级速度总价与鸡兔同笼，五年级小数、面积与相遇问题，六年级分数、百分数、圆与圆柱圆锥。用上方「板块 / 年级 / 题型」三级筛选，或直接搜索题名；每题独立成关，支持选择或数字键盘作答，答对后展示分步解析，通关倒数 5 秒自动进入下一题。列表每次展示 120 道，点「加载更多」继续翻。';
       $('heroEduBtn').textContent = '🔬 去学科乐园';
-      $('heroKidsBtn').textContent = '🧸 去儿童专区';
+      $('heroKidsBtn').textContent = '🧸 儿童游戏 8000';
       $('heroWordBtn').textContent = '🎲 随机做一道应用题';
+    } else if (inKids && state.section === 'kids') {
+      $('heroBadge').textContent = '🧸 儿童游戏 8000 款 · 幼儿园小班到六年级下 · 16 学段 × 数学 / 语文 / 英语 / 认知 / 乐园';
+      $('heroTitle').innerHTML = '边玩边学，<span>答对就有彩带烟花</span>';
+      $('heroDesc').textContent = '专为孩子设计的 8000 款启蒙小游戏：从幼儿园小班到六年级下共 16 个学段，看图数数、拼音识字、单词拼写、颜色形状、翻牌拼图、涂色迷宫；数学数字范围随年级逐步放大，三档难度循序渐进，吉祥物小黄鸡陪着一起闯关，答对还有彩带、星光与连击徽章，语音小老师会读规则、念题目、夸宝贝！用上方「学段」下拉框和学科分类细选，列表每次展示 120 款，点「加载更多」继续翻。';
+      $('heroEduBtn').textContent = '🔬 去学科乐园';
+      $('heroKidsBtn').textContent = '🎲 随机玩一款儿童游戏';
+      $('heroWordBtn').textContent = '📝 应用题 8000';
+    } else if (inKids) {
+      $('heroBadge').textContent = '🧸 儿童专区 16000 款 · 儿童游戏 8000 + 分年级应用题 8000 · 三级筛选好找';
+      $('heroTitle').innerHTML = '玩着学、学着玩，<span>一个专区全找得到</span>';
+      $('heroDesc').textContent = '儿童专区把 8000 款启蒙游戏和 8000 道小学数学应用题放在一起：先选板块（儿童游戏 / 应用题），再选分类（5 大学科 / 6 个年级），最后按 16 个学段或 62 类题型细选，也可以直接搜索题名或玩法。儿童游戏从幼儿园小班到六年级下，应用题一至六年级独立成关，每题都有分步解析；列表每次展示 120 款，点「加载更多」继续翻。';
+      $('heroEduBtn').textContent = '🔬 去学科乐园';
+      $('heroKidsBtn').textContent = '🧸 儿童游戏 8000';
+      $('heroWordBtn').textContent = '📝 应用题 8000';
     } else {
-      $('heroBadge').textContent = '🎈 33060 款免安装游戏 · 16800 学科乐园 + 8000 儿童专区 + 8000 应用题 + 260 经典进阶';
+      $('heroBadge').textContent = '🎈 33060 款免安装游戏 · 16800 学科乐园 + 16000 儿童专区 + 260 经典进阶';
       $('heroTitle').innerHTML = '打开就开玩，<span>边玩边学更有趣</span>';
-      $('heroDesc').textContent = '物理实验、化学魔法、生物探秘、语文识字、数学思维、美术创作、科学探索，还有动作街机、幼儿园到六年级的儿童启蒙与 8000 道分年级数学应用题，共 33060 款零安装即开即玩；支持三档难度、开局详细规则、语音朗读引导、答对彩带庆祝，成绩与「最近玩过」自动保存。';
+      $('heroDesc').textContent = '物理实验、化学魔法、生物探秘、语文识字、数学思维、美术创作、科学探索，还有动作街机，以及整合了 8000 款儿童启蒙与 8000 道分年级应用题的儿童专区，共 33060 款零安装即开即玩；支持三档难度、开局详细规则、语音朗读引导、答对彩带庆祝，成绩与「最近玩过」自动保存。';
       $('heroEduBtn').textContent = '🔬 去学科乐园';
       $('heroKidsBtn').textContent = '🧸 去儿童专区';
-      $('heroWordBtn').textContent = '📝 去应用题';
+      $('heroWordBtn').textContent = '📝 应用题 8000';
     }
   }
 
   function renderTabs() {
-    document.body.classList.toggle('kids-hub', state.group === 'kids' || state.group === 'word');
+    document.body.classList.toggle('kids-hub', state.group === 'kids');
     document.body.classList.toggle('edu-hub', state.group === 'edu');
     document.body.classList.toggle('fx-off-hub', !!(SM.Fx && !SM.Fx.isEnabled()));
     updateHeroCopy();
     $('categoryTabs').innerHTML = GROUPS.map((grp) => {
       const count = grp.id === 'favorites' ? state.favorites.length
         : grp.cats ? state.games.filter(g => grp.cats.includes(g.category)).length : state.games.length;
-      const cls = `tab ${state.group === grp.id ? 'active' : ''} ${grp.id === 'kids' || grp.id === 'edu' ? 'tab-kids' : ''} ${grp.id === 'edu' ? 'tab-edu' : ''} ${grp.id === 'word' ? 'tab-word' : ''}`;
+      const cls = `tab ${state.group === grp.id ? 'active' : ''} ${grp.id === 'kids' || grp.id === 'edu' ? 'tab-kids' : ''} ${grp.id === 'edu' ? 'tab-edu' : ''}`;
       return `<button class="${cls}" data-group="${grp.id}">${grp.icon} ${grp.name}<span class="num">${count}</span></button>`;
     }).join('');
     $('categoryTabs').querySelectorAll('.tab').forEach((b) => {
       b.onclick = () => {
         state.group = b.dataset.group;
-        state.filter = 'all'; state.shown = PAGE;
+        state.filter = 'all'; state.section = 'all'; state.stage = 'all'; state.topic = 'all'; state.shown = PAGE;
         renderTabs(); renderSubTabs(); renderGrid();
+      };
+    });
+  }
+
+  /* ===== 儿童专区三级筛选：板块（儿童游戏 / 应用题）→ 分类 → 学段 / 题型 ===== */
+  function kidsScopeStats() {
+    const stats = {
+      section: { all: 0, kids: 0, word: 0 },
+      cat: {}, stage: {}, stageCat: {},
+      topics: new Map(),
+    };
+    for (const g of state.games) {
+      const kid = isKidGame(g), word = isWordGame(g);
+      if (!kid && !word) continue;
+      stats.section.all += 1;
+      if (kid) stats.section.kids += 1; else stats.section.word += 1;
+      stats.cat[g.category] = (stats.cat[g.category] || 0) + 1;
+      if (kid) {
+        const s = stageOf(g);
+        if (s != null) {
+          stats.stage[s] = (stats.stage[s] || 0) + 1;
+          const key = g.category + '|' + s;
+          stats.stageCat[key] = (stats.stageCat[key] || 0) + 1;
+        }
+      } else {
+        const t = topicOf(g);
+        let per = stats.topics.get(g.category);
+        if (!per) { per = new Map(); stats.topics.set(g.category, per); }
+        per.set(t, (per.get(t) || 0) + 1);
+      }
+    }
+    return stats;
+  }
+
+  function kidsFilterHTML() {
+    const stats = kidsScopeStats();
+    const section = state.section;
+    const sectionDefs = [
+      ['all', '🌈', '全部板块', stats.section.all, '儿童游戏 + 应用题，共 16000 款'],
+      ['kids', '🧸', '儿童游戏', stats.section.kids, '5 大学科 × 16 个学段'],
+      ['word', '📝', '应用题', stats.section.word, '6 个年级 × 62 类题型'],
+    ];
+    const sectionHTML = sectionDefs.map(([id, icon, name, n, tip]) =>
+      `<button class="subtab section-chip ${section === id ? 'active' : ''}" data-section="${id}" title="${esc(tip)}">${icon} ${name}<span class="num">${n}</span></button>`
+    ).join('');
+
+    const catChip = (cat, count) => {
+      const active = state.filter === cat;
+      if (cat === 'all') {
+        return `<button class="subtab ${active ? 'active' : ''}" data-cat="all">🌐 全部分类<span class="num">${count}</span></button>`;
+      }
+      const info = CAT_INFO[cat] || [cat, '🎮'];
+      return `<button class="subtab ${active ? 'active' : ''}" data-cat="${cat}">${info[1]} ${info[0]}<span class="num">${count}</span></button>`;
+    };
+    const sectionTotal = section === 'kids' ? stats.section.kids : section === 'word' ? stats.section.word : stats.section.all;
+    let catHTML = `<span class="filter-label">分类</span>${catChip('all', sectionTotal)}`;
+    if (section === 'kids') {
+      catHTML += KIDS.map((c) => catChip(c, stats.cat[c] || 0)).join('');
+    } else if (section === 'word') {
+      catHTML += WORD.map((c) => catChip(c, stats.cat[c] || 0)).join('');
+    } else {
+      catHTML += KIDS.map((c) => catChip(c, stats.cat[c] || 0)).join('');
+      catHTML += WORD.map((c) => catChip(c, stats.cat[c] || 0)).join('');
+    }
+
+    let detailHTML = '';
+    if (section === 'kids') {
+      const stageTotal = state.filter === 'all' ? stats.section.kids : (stats.cat[state.filter] || 0);
+      const opts = [`<option value="all">全部学段（${stageTotal} 款）</option>`];
+      KID_STAGES.forEach((name, i) => {
+        const n = state.filter === 'all' ? (stats.stage[i] || 0) : (stats.stageCat[state.filter + '|' + i] || 0);
+        opts.push(`<option value="${i}">${name}（${n} 款）</option>`);
+      });
+      detailHTML = `<span class="filter-label">学段</span>
+        <select class="filter-select" id="stageSelect" aria-label="按学段筛选">${opts.join('')}</select>
+        <span class="filter-hint">16 个学段：幼儿园小班 → 六年级下</span>`;
+    } else if (section === 'word') {
+      const grades = state.filter === 'all' ? WORD : [state.filter];
+      const topicTotal = state.filter === 'all' ? stats.section.word : (stats.cat[state.filter] || 0);
+      const opts = [`<option value="all">全部题型（${topicTotal} 道）</option>`];
+      for (const grade of grades) {
+        const per = stats.topics.get(grade);
+        if (!per) continue;
+        opts.push(`<optgroup label="${GRADE_LABEL[grade] || grade}（${stats.cat[grade] || 0} 道）">`);
+        for (const [topic, n] of per) opts.push(`<option value="${esc(grade + '|' + topic)}">${esc(topic)}（${n} 道）</option>`);
+        opts.push('</optgroup>');
+      }
+      detailHTML = `<span class="filter-label">题型</span>
+        <select class="filter-select" id="topicSelect" aria-label="按题型筛选">${opts.join('')}</select>
+        <span class="filter-hint">62 类题型，按年级分组</span>`;
+    } else {
+      detailHTML = `<span class="filter-label">细选</span>
+        <span class="filter-hint">先选「儿童游戏」可按 16 个学段筛选，选「应用题」可按 6 个年级 × 62 类题型筛选；也可直接点上方分类。</span>`;
+    }
+
+    const hasDetail = state.filter !== 'all' || state.stage !== 'all' || state.topic !== 'all';
+    const clearHTML = section === 'all' ? ''
+      : `<button class="filter-clear" data-clear="1" ${hasDetail ? '' : 'disabled'} title="清空分类与细选条件">✕ 清除筛选</button>`;
+
+    return `<div class="kids-filter">
+      <div class="filter-row"><span class="filter-label">板块</span>${sectionHTML}</div>
+      <div class="filter-row">${catHTML}</div>
+      <div class="filter-row">${detailHTML}${clearHTML}</div>
+    </div>`;
+  }
+
+  function bindKidsFilter(box) {
+    box.querySelectorAll('[data-section]').forEach((b) => {
+      b.onclick = () => {
+        if (state.section === b.dataset.section) return;
+        state.section = b.dataset.section;
+        state.filter = 'all'; state.stage = 'all'; state.topic = 'all'; state.shown = PAGE;
+        renderSubTabs(); renderGrid();
+      };
+    });
+    box.querySelectorAll('[data-cat]').forEach((b) => {
+      b.onclick = () => {
+        const cat = b.dataset.cat;
+        state.filter = cat;
+        if (KIDS.includes(cat)) state.section = 'kids';
+        else if (WORD.includes(cat)) state.section = 'word';
+        state.stage = 'all'; state.topic = 'all'; state.shown = PAGE;
+        renderSubTabs(); renderGrid();
+      };
+    });
+    const stageSel = box.querySelector('#stageSelect');
+    if (stageSel) {
+      stageSel.value = state.stage === 'all' ? 'all' : String(state.stage);
+      stageSel.onchange = () => {
+        state.stage = stageSel.value === 'all' ? 'all' : Number(stageSel.value);
+        state.shown = PAGE;
+        renderGrid();
+      };
+    }
+    const topicSel = box.querySelector('#topicSelect');
+    if (topicSel) {
+      topicSel.value = state.topic === 'all' ? 'all' : `${state.filter}|${state.topic}`;
+      topicSel.onchange = () => {
+        const v = topicSel.value;
+        if (v === 'all') state.topic = 'all';
+        else {
+          const cut = v.indexOf('|');
+          if (cut >= 0) { state.filter = v.slice(0, cut); state.topic = v.slice(cut + 1); }
+          else state.topic = v;
+        }
+        state.stage = 'all'; state.shown = PAGE;
+        renderSubTabs(); renderGrid();
+      };
+    }
+    box.querySelectorAll('[data-clear]').forEach((b) => {
+      b.onclick = () => {
+        state.filter = 'all'; state.stage = 'all'; state.topic = 'all'; state.shown = PAGE;
+        renderSubTabs(); renderGrid();
       };
     });
   }
@@ -252,6 +449,11 @@
     const box = $('subTabs');
     if (!grp || !grp.cats) { box.innerHTML = ''; box.hidden = true; return; }
     box.hidden = false;
+    if (grp.id === 'kids') {
+      box.innerHTML = kidsFilterHTML();
+      bindKidsFilter(box);
+      return;
+    }
     const items = [{ id: 'all', name: '全部子分类', icon: '🌐' }, ...grp.cats.map(c => ({ id: c, name: CAT_INFO[c][0], icon: CAT_INFO[c][1] }))];
     box.innerHTML = items.map(c => {
       const count = c.id === 'all' ? state.games.filter(g => grp.cats.includes(g.category)).length
@@ -316,23 +518,36 @@
     box.querySelectorAll('.empty-chip').forEach((b) => {
       b.onclick = () => {
         if (b.dataset.reset) {
-          state.group = 'all'; state.filter = 'all'; state.query = ''; state.shown = PAGE;
+          state.group = 'all'; state.filter = 'all'; state.section = 'all'; state.stage = 'all'; state.topic = 'all'; state.query = ''; state.shown = PAGE;
           if ($('searchInput')) $('searchInput').value = '';
           syncSearchClear(); renderTabs(); renderSubTabs(); renderGrid();
           return;
         }
-        state.group = 'all'; state.filter = 'all'; state.query = b.dataset.q; state.shown = PAGE;
+        state.group = 'all'; state.filter = 'all'; state.section = 'all'; state.stage = 'all'; state.topic = 'all'; state.query = b.dataset.q; state.shown = PAGE;
         if ($('searchInput')) $('searchInput').value = b.dataset.q;
         syncSearchClear(); renderTabs(); renderSubTabs(); renderGrid();
       };
     });
   }
 
+  function activePath() {
+    if (state.group !== 'kids') return '';
+    const parts = ['儿童专区'];
+    if (state.section === 'kids') parts.push('儿童游戏');
+    else if (state.section === 'word') parts.push('应用题');
+    if (state.filter !== 'all') parts.push(CAT_NAMES[state.filter] || state.filter);
+    if (state.stage !== 'all') parts.push(KID_STAGES[state.stage] || ('学段 ' + state.stage));
+    if (state.topic !== 'all') parts.push(state.topic);
+    return parts.join(' › ');
+  }
+
   function renderGrid() {
     const list = visibleGames();
     const slice = list.slice(0, state.shown);
     const search = state.query ? `（搜索：${esc(state.query)}）` : '';
-    $('resultLine').innerHTML = `共 <b>${list.length}</b> 款游戏 · 已显示 <b>${slice.length}</b> 款 · 难度：${SM.getDifficultyLabel()}${search}`;
+    const path = activePath();
+    const pathHTML = path ? `<span class="result-path">${esc(path)}</span> · ` : '';
+    $('resultLine').innerHTML = `${pathHTML}共 <b>${list.length}</b> 款游戏 · 已显示 <b>${slice.length}</b> 款 · 难度：${SM.getDifficultyLabel()}${search}`;
     $('emptyState').hidden = list.length > 0;
     if (!list.length) renderEmpty();
     $('gameGrid').innerHTML = slice.map(cardHTML).join('');
@@ -857,6 +1072,11 @@
       b.onclick = () => {
         state.group = b.dataset.group;
         state.filter = b.dataset.filter || 'all';
+        state.section = 'all'; state.stage = 'all'; state.topic = 'all';
+        if (state.group === 'kids' && state.filter !== 'all') {
+          if (KIDS.includes(state.filter)) state.section = 'kids';
+          else if (WORD.includes(state.filter)) state.section = 'word';
+        }
         state.shown = PAGE;
         hideWiki();
         $('hubView').hidden = false;
@@ -952,15 +1172,27 @@
       document.getElementById('categoryTabs').scrollIntoView?.({ behavior: 'smooth' });
       renderTabs(); renderSubTabs(); renderGrid();
     };
-    $('heroKidsBtn').onclick = () => {
-      state.group = 'kids'; state.filter = 'all'; state.shown = PAGE;
+    const goKids = (section) => {
+      state.group = 'kids'; state.section = section;
+      state.filter = 'all'; state.stage = 'all'; state.topic = 'all'; state.shown = PAGE;
       document.getElementById('categoryTabs').scrollIntoView?.({ behavior: 'smooth' });
       renderTabs(); renderSubTabs(); renderGrid();
     };
+    $('heroKidsBtn').onclick = () => {
+      if (state.group === 'kids' && state.section === 'kids') {
+        const list = visibleGames();
+        if (list.length) openGame(SM.choice(list).id);
+        return;
+      }
+      goKids(state.group === 'kids' ? 'kids' : 'all');
+    };
     $('heroWordBtn').onclick = () => {
-      state.group = 'word'; state.filter = 'all'; state.shown = PAGE;
-      document.getElementById('categoryTabs').scrollIntoView?.({ behavior: 'smooth' });
-      renderTabs(); renderSubTabs(); renderGrid();
+      if (state.group === 'kids' && state.section === 'word') {
+        const list = visibleGames();
+        if (list.length) openGame(SM.choice(list).id);
+        return;
+      }
+      goKids('word');
     };
     $('loadMore').onclick = () => { state.shown += PAGE; renderGrid(); };
     $('favPlayBtn').onclick = async () => {

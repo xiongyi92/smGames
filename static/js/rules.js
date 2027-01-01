@@ -117,8 +117,10 @@ window.SM.Rules = (function () {
     },
     'w-apply': (c) => {
       const choice = c.mode === 'choice';
+      const grade = ['', '一', '二', '三', '四', '五', '六'][Number(c.grade)] || '';
+      const topic = c.topic || '应用题';
       return {
-        goal: `解答这道${c.grade ? c.grade + '年级' : ''}${c.topic || ''}应用题，算出正确结果。`,
+        goal: `解答这道${grade ? grade + '年级' : ''}${topic.endsWith('应用题') ? topic : topic + '应用题'}，算出正确结果。`,
         steps: [
           '先把题目读两遍，找出已知条件和要解决的问题',
           choice ? '在 A/B/C/D 四张卡片中选出正确答案' : '用数字键盘输入答案（可点屏幕键盘），按 Enter 或「提交」',
