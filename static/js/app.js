@@ -1,4 +1,4 @@
-/* 平台主程序：17060 款游戏大厅、动态引擎注册、成绩与收藏持久化 */
+/* 平台主程序：17860 款游戏大厅、动态引擎注册、成绩与收藏持久化 */
 (function () {
   const $ = (id) => document.getElementById(id);
   const CLASSIC = ['action', 'puzzle', 'memory', 'reflex', 'strategy', 'casual'];
@@ -20,7 +20,7 @@
   const CAT_NAMES = Object.fromEntries(Object.entries(CAT_INFO).map(([k, v]) => [k, v[0]]));
   const GROUPS = [
     { id: 'all', name: '全部游戏', icon: '🎮', cats: null },
-    { id: 'edu', name: '学科乐园 16000', icon: '🔬', cats: EDU },
+    { id: 'edu', name: '学科乐园 16800', icon: '🔬', cats: EDU },
     { id: 'kids', name: '儿童专区 800', icon: '🧸', cats: KIDS },
     { id: 'classic', name: '经典 60', icon: '✨', cats: CLASSIC },
     { id: 'advance', name: '进阶 200', icon: '🔥', cats: ADVANCE },
@@ -139,9 +139,9 @@
         : '👋 欢迎回来';
     }
     if (edu) {
-      $('heroBadge').textContent = '🧬 学科乐园 16000 款 · 物理 / 化学 / 生物 / 语文 / 数学 / 美术 / 科学';
+      $('heroBadge').textContent = '🧬 学科乐园 16800 款 · 物理 / 化学 / 生物 / 语文 / 数学 / 美术 / 科学';
       $('heroTitle').innerHTML = '玩着学、学着玩，<span>小小科学家出发啦</span>';
-      $('heroDesc').textContent = '把课堂知识变成 16000 款可动手的互动小游戏：投篮学重力、调电路点灯泡、配试剂调颜色、认动物排食物链、接古诗算周长、画对称涂像素；20 个童趣主题 × 10 种玩法模式，三档难度循序渐进，答对还有彩带庆祝与小黄鸡加油，还会用语音把规则和鼓励读出来！';
+      $('heroDesc').textContent = '把课堂知识变成 16800 款可动手的互动小游戏：投篮学重力、调电路点灯泡、配试剂调颜色、认动物排食物链、接古诗算周长、画对称涂像素；20 个童趣主题 × 10 种玩法模式，三档难度循序渐进，答对还有彩带庆祝与小黄鸡加油，还会用语音把规则和鼓励读出来！';
       $('heroEduBtn').textContent = '🎲 随机玩一款学科游戏';
       $('heroKidsBtn').textContent = '🧸 去儿童专区';
     } else if (kids) {
@@ -151,9 +151,9 @@
       $('heroEduBtn').textContent = '🔬 去学科乐园';
       $('heroKidsBtn').textContent = '🎲 随机玩一款儿童游戏';
     } else {
-      $('heroBadge').textContent = '🎈 17060 款免安装游戏 · 16000 学科乐园 + 800 儿童专区 + 260 经典进阶';
+      $('heroBadge').textContent = '🎈 17860 款免安装游戏 · 16800 学科乐园 + 800 儿童专区 + 260 经典进阶';
       $('heroTitle').innerHTML = '打开就开玩，<span>边玩边学更有趣</span>';
-      $('heroDesc').textContent = '物理实验、化学魔法、生物探秘、语文识字、数学思维、美术创作、科学探索，还有动作街机与儿童启蒙，共 17060 款零安装即开即玩；支持三档难度、开局详细规则、语音朗读引导、答对彩带庆祝，成绩与「最近玩过」自动保存。';
+      $('heroDesc').textContent = '物理实验、化学魔法、生物探秘、语文识字、数学思维、美术创作、科学探索，还有动作街机与儿童启蒙，共 17860 款零安装即开即玩；支持三档难度、开局详细规则、语音朗读引导、答对彩带庆祝，成绩与「最近玩过」自动保存。';
       $('heroEduBtn').textContent = '🔬 去学科乐园';
       $('heroKidsBtn').textContent = '🧸 去儿童专区';
     }
