@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import mimetypes
 import os
 import threading
@@ -147,6 +148,8 @@ class Store:
     # ---------- 记录 ----------
     def submit_score(self, user_id: str, game_id: str, score: float) -> dict:
         uid = self.resolve(user_id)
+        if not isinstance(score, (int, float)) or not math.isfinite(score):
+            raise ValueError("分数无效")
         score = max(0, min(10_000_000, int(round(score))))
         with self.lock:
             user = self.data["users"][uid]
@@ -169,6 +172,11 @@ class Store:
 
     def toggle_favorite(self, user_id: str, game_id: str, favorite: bool) -> dict:
         uid = self.resolve(user_id)
+        # 兼容表单 / JSON 里传来的字符串布尔值，"false" 不能当成真
+        if isinstance(favorite, str):
+            favorite = favorite.strip().lower() not in ("", "0", "false", "no", "off")
+        else:
+            favorite = bool(favorite)
         with self.lock:
             user = self.data["users"][uid]
             favs = list(user["favorites"])
@@ -329,13 +337,15 @@ class Handler(BaseHTTPRequestHandler):
                 score = float(payload.get("score", 0))
             except (TypeError, ValueError):
                 return self._error(HTTPStatus.BAD_REQUEST, "分数无效")
+            if not math.isfinite(score):
+                return self._error(HTTPStatus.BAD_REQUEST, "分数无效")
             return self._json(self.store.submit_score(self._req_user(payload), game_id, score))
 
         if path == "/api/favorites":
             game_id = str(payload.get("game_id", ""))
             if game_id not in self.catalog_map:
                 return self._error(HTTPStatus.BAD_REQUEST, "游戏不存在")
-            return self._json(self.store.toggle_favorite(self._req_user(payload), game_id, bool(payload.get("favorite", True))))
+            return self._json(self.store.toggle_favorite(self._req_user(payload), game_id, payload.get("favorite", True)))
 
         return self._error(HTTPStatus.NOT_FOUND, "接口不存在")
 

@@ -24,7 +24,7 @@
   {"id": "memoryflip", "name": "翻牌记忆", "en": "Memory Flip", "category": "memory", "icon": "🃏", "difficulty": 1, "desc": "翻开卡片找出所有配对，用最少步数完成。", "controls": "点击卡片翻面"},
   {"id": "simon", "name": "西蒙说", "en": "Simon Says", "category": "memory", "icon": "🔔", "difficulty": 2, "desc": "记住越来越长的亮灯顺序并复述出来。", "controls": "按顺序点击彩色按钮"},
   {"id": "sequence", "name": "顺序复现", "en": "Grid Sequence", "category": "memory", "icon": "🧩", "difficulty": 2, "desc": "记住网格中依次点亮的方块，然后原样点回。", "controls": "观察后按顺序点击方块"},
-  {"id": "digits", "name": "速记数字", "en": "Digit Recall", "category": "memory", "icon": "🔢", "desc": "短暂记住一串数字，然后完整输入。", "controls": "看数字并按键输入"},
+  {"id": "digits", "name": "速记数字", "en": "Digit Recall", "category": "memory", "difficulty": 2, "icon": "🔢", "desc": "短暂记住一串数字，然后完整输入。", "controls": "看数字并按键输入"},
   {"id": "spotdiff", "name": "找不同", "en": "Spot the Diff", "category": "memory", "icon": "🔍", "difficulty": 2, "desc": "在两幅相似图案中找出唯一不同的那一格。", "controls": "点击右侧不同的格子"},
   {"id": "patternrecall", "name": "图案记忆", "en": "Pattern Recall", "category": "memory", "icon": "🎨", "difficulty": 2, "desc": "记住一幅 4×4 黑白图案，再从空网格还原它。", "controls": "观察后点击还原亮格"},
   {"id": "colorrecall", "name": "颜色记忆", "en": "Color Recall", "category": "memory", "icon": "🌈", "difficulty": 2, "desc": "记住每个图标对应的颜色，回答问题。", "controls": "观察后点击正确颜色"},

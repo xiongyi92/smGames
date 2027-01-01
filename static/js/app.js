@@ -418,6 +418,8 @@
       stageSel.onchange = () => {
         state.stage = stageSel.value === 'all' ? 'all' : Number(stageSel.value);
         state.shown = PAGE;
+        /* 重建筛选栏，让「清除筛选」按钮按当前条件启用/禁用 */
+        renderSubTabs();
         renderGrid();
       };
     }
@@ -494,7 +496,7 @@
         try {
           const r = await post('/api/favorites', { game_id: id, favorite: fav });
           state.favorites = r.favorites;
-          $('heroFavs').textContent = state.favorites.length;
+          updateStatsUI();
           renderTabs(); renderGrid();
           if (state.current === id) updateFavButton();
         } catch (err) { setHint('收藏失败：' + err.message); }
@@ -608,7 +610,9 @@
   }
   function updateFavButton() {
     if (!state.current) return;
-    $('favPlayBtn').textContent = state.favorites.includes(state.current) ? '❤️' : '🤍';
+    const fav = state.favorites.includes(state.current);
+    $('favPlayBtn').textContent = fav ? '❤️' : '🤍';
+    $('favPlayBtn').title = fav ? '取消收藏' : '收藏';
   }
 
   function setHash(hash) {
@@ -706,6 +710,7 @@
     const game = state.games.find((g) => g.id === id);
     if (!game) return;
     clearAutoNext();
+    hideWiki();
     state.current = id;
     setHash('#play/' + encodeURIComponent(id));
     $('hubView').hidden = true; $('playView').hidden = false;
@@ -807,6 +812,7 @@
     setHash('');
     hideWiki();
     document.body.classList.remove('kids-mode', 'playing');
+    $('resultOverlay').hidden = true;
     $('playView').hidden = true; $('hubView').hidden = false;
     if ($('backTop')) $('backTop').hidden = true;
     renderRecent(); renderTabs(); renderSubTabs(); renderGrid();
@@ -1039,6 +1045,7 @@
     clearAutoNext();
     if (state.instance) { state.instance.dispose(); state.instance = null; }
     state.current = null;
+    $('resultOverlay').hidden = true;
     $('hubView').hidden = true; $('playView').hidden = true;
     view.hidden = false;
     view.innerHTML = SM.Wiki.render(wikiCtx());
@@ -1103,7 +1110,12 @@
     const input = $('wikiSearch');
     if (input) {
       input.oninput = () => applyWikiSearch(input.value);
-      input.onkeydown = (e) => { if (e.key === 'Escape') { input.value = ''; applyWikiSearch(''); } };
+      input.onkeydown = (e) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        if (input.value) { input.value = ''; applyWikiSearch(''); }
+        else closeWiki();
+      };
     }
     const clear = $('wikiSearchClear');
     if (clear) clear.onclick = () => { if (input) { input.value = ''; input.focus(); } applyWikiSearch(''); };
@@ -1243,7 +1255,7 @@
       const fav = !state.favorites.includes(state.current);
       try {
         const r = await post('/api/favorites', { game_id: state.current, favorite: fav });
-        state.favorites = r.favorites; updateFavButton(); renderTabs(); renderGrid();
+        state.favorites = r.favorites; updateFavButton(); updateStatsUI(); renderTabs(); renderGrid();
       } catch (_) {}
     };
     $('searchInput').oninput = (e) => { state.query = e.target.value; state.shown = PAGE; syncSearchClear(); renderGrid(); };
@@ -1290,6 +1302,22 @@
       state.instance.keyUp(SM.normKey(e), e);
     });
     window.addEventListener('blur', () => { if (state.instance) state.instance.keys.clear(); });
+    /* 地址栏 hash 变化（分享链接 / 前进后退 / 手动改地址）也要进入对应页面 */
+    window.addEventListener('hashchange', () => {
+      const hash = location.hash || '';
+      const mw = /^#wiki(?:\/(.+))?$/.exec(hash);
+      if (mw) {
+        let target = '';
+        try { target = mw[1] ? decodeURIComponent(mw[1]) : ''; } catch (_) {}
+        openWiki(target);
+        return;
+      }
+      const m = /^#play\/(.+)$/.exec(hash);
+      if (!m) return;
+      let id = '';
+      try { id = decodeURIComponent(m[1]); } catch (_) { return; }
+      if (state.games.some((g) => g.id === id) && (state.current !== id || $('playView').hidden)) openGame(id);
+    });
     bindCanvas();
   }
 

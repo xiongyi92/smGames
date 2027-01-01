@@ -236,7 +236,8 @@
   "category": "memory",
   "icon": "🔢",
   "desc": "短暂记住一串数字，然后完整输入。",
-  "controls": "看数字并按键输入"
+  "controls": "看数字并按键输入",
+  "difficulty": 2
  },
  {
   "id": "spotdiff",
