@@ -16,7 +16,7 @@ PKG_NAME = "小金游戏厅-安装包"
 
 FILES = [
     "server.py", "launcher.py", "installer.py", "make_icon.py", "games.json",
-    "启动游戏.bat", "安装小金游戏厅.bat", "卸载小金游戏厅.bat", "使用说明.txt",
+    "启动游戏.bat", "安装小金游戏厅.bat", "卸载小金游戏厅.bat", "使用说明.txt", "README.md",
 ]
 DIRS = ["static"]
 

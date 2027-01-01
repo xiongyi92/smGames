@@ -98,6 +98,7 @@ smGames/
 ├─ launcher.py                # 双击启动器：找空闲端口并打开浏览器
 ├─ installer.py               # 安装 / 卸载与桌面快捷方式
 ├─ pack_release.py            # 打包 dist/小金游戏厅-安装包.zip
+├─ release.py                 # 一键发布：提交 → 推送 → 打包 → 更新快捷方式
 ├─ make_icon.py               # 生成金色硬币图标
 ├─ generate_catalog.py        # 生成完整 17060 款目录
 ├─ generate_edu_catalog.py    # 生成 16000 款学科目录（含去重合并）
@@ -128,6 +129,20 @@ python generate_catalog.py
 python generate_edu_catalog.py
 ```
 
+## 打包与发布
+
+```bash
+# 只打包：生成 dist/小金游戏厅-安装包.zip
+python pack_release.py
+
+# 一键发布：提交 → 推送 → 重新打包 → 更新安装目录 → 重建桌面 / 开始菜单快捷方式
+python release.py -m "feat: 本次改动说明"
+```
+
+`release.py` 会沿用现有桌面快捷方式里登记的 Python 解释器（可用 `--python` 指定），
+重新安装时保留 `data/store.json` 里的两位玩家记录。常用开关：`--no-commit`、`--no-push`、
+`--no-pack`、`--no-install`。推送时会自动读取 Windows 系统代理，直连失败再切直连重试。
+
 ## 测试
 
 ```bash
@@ -139,13 +154,12 @@ node smoke_test.js
 
 ## 开发约定
 
-- 每次改完功能或内容，**提交并推送到 GitHub**：
+- 每次改完功能或内容，用一键发布脚本完成「提交 + 推送 + 打包 + 快捷方式」：
   ```bash
-  git add -A
-  git commit -m "feat: 简要说明本次改动"
-  git push
+  node smoke_test.js
+  python release.py -m "feat: 简要说明本次改动"
   ```
-- 提交前先跑 `node smoke_test.js`，确认没有运行错误。
+- 至少保证代码已提交并推送到 GitHub；`dist/` 为本地构建产物，不纳入版本库。
 - 新增游戏优先复用 `static/js/ext/` 里的引擎与题库，通过 `games.json` 的 `engine + cfg` 配置扩展，不复制粘贴代码。
 - 新增学科内容时，同步更新 `generate_edu_catalog.py` 的 `ENGINES` 与对应题库，并重新生成目录。
 

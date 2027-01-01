@@ -27,7 +27,7 @@ DEFAULT_INSTALL_DIR = LOCAL_APP_DATA / "Programs" / "smGames"
 MARKER = ".smgames-install"
 
 # 安装时需要复制的文件 / 目录（data/ 不复制，避免覆盖已有玩家记录）
-COPY_FILES = ["server.py", "launcher.py", "games.json", "启动游戏.bat", "卸载小金游戏厅.bat", "使用说明.txt"]
+COPY_FILES = ["server.py", "launcher.py", "games.json", "启动游戏.bat", "卸载小金游戏厅.bat", "使用说明.txt", "README.md"]
 COPY_DIRS = ["static"]
 SHORTCUT_NAME = "小金游戏厅.lnk"
 
@@ -105,7 +105,8 @@ def copy_item(src: Path, dst: Path) -> None:
         shutil.copy2(src, dst)
 
 
-def install(target: Path, desktop: bool, start_menu: bool, auto_launch: bool) -> int:
+def install(target: Path, desktop: bool, start_menu: bool, auto_launch: bool,
+            python: Path | None = None) -> int:
     print("=" * 56)
     print(f"  {APP_NAME} 安装程序")
     print("=" * 56)
@@ -144,7 +145,7 @@ def install(target: Path, desktop: bool, start_menu: bool, auto_launch: bool) ->
             print("  [√] 已迁移现有玩家记录 data/store.json")
 
     icon = target / "static" / "favicon.ico"
-    python = Path(sys.executable)
+    python = Path(python or sys.executable)
     launcher = target / "launcher.py"
     args = f'"{launcher}"'
 
@@ -251,11 +252,14 @@ def main() -> int:
     parser.add_argument("--no-desktop", action="store_true", help="不创建桌面快捷方式")
     parser.add_argument("--no-start-menu", action="store_true", help="不创建开始菜单快捷方式")
     parser.add_argument("--no-launch", action="store_true", help="安装完成后不启动")
+    parser.add_argument("--python", default="", help="快捷方式使用的 python.exe 路径")
     args = parser.parse_args()
     target = Path(args.install_dir)
     if args.uninstall:
         return uninstall(target, args.yes)
-    return install(target, not args.no_desktop, not args.no_start_menu, not args.no_launch and not args.yes)
+    return install(target, not args.no_desktop, not args.no_start_menu,
+                   not args.no_launch and not args.yes,
+                   Path(args.python) if args.python else None)
 
 
 if __name__ == "__main__":
