@@ -142,6 +142,7 @@ body.kids-hub .hero-features span {
 .load-more-wrap { text-align: center; padding: 26px 0 0; }
 .load-more-wrap [hidden] { display: none; }
 .result-line { font-size: 13px; color: var(--dim); margin-bottom: 16px; min-height: 20px; }
+.result-line b { color: var(--accent); font-size: 15px; font-weight: 800; margin: 0 1px; }
 
 .grid {
   display: grid;

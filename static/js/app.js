@@ -24,11 +24,11 @@
   const CAT_NAMES = Object.fromEntries(Object.entries(CAT_INFO).map(([k, v]) => [k, v[0]]));
   const GROUPS = [
     { id: 'all', name: '全部游戏', icon: '🎮', cats: null },
-    { id: 'edu', name: '学科乐园 16800', icon: '🔬', cats: EDU },
-    { id: 'kids', name: '儿童专区 8000', icon: '🧸', cats: KIDS },
-    { id: 'word', name: '应用题 8000', icon: '📝', cats: WORD },
-    { id: 'classic', name: '经典 60', icon: '✨', cats: CLASSIC },
-    { id: 'advance', name: '进阶 200', icon: '🔥', cats: ADVANCE },
+    { id: 'edu', name: '学科乐园', icon: '🔬', cats: EDU },
+    { id: 'kids', name: '儿童专区', icon: '🧸', cats: KIDS },
+    { id: 'word', name: '应用题', icon: '📝', cats: WORD },
+    { id: 'classic', name: '经典', icon: '✨', cats: CLASSIC },
+    { id: 'advance', name: '进阶', icon: '🔥', cats: ADVANCE },
     { id: 'favorites', name: '我的收藏', icon: '❤️', cats: null },
   ];
   const PAGE = 120;
@@ -124,15 +124,66 @@
     });
   }
 
+  /* 把列表按桶轮流交错，避免「全部」前 120 款全是同一类变体 */
+  function interleave(list, keyOf) {
+    const buckets = new Map();
+    for (const g of list) {
+      const key = keyOf(g);
+      let arr = buckets.get(key);
+      if (!arr) { arr = []; buckets.set(key, arr); }
+      arr.push(g);
+    }
+    const keys = Array.from(buckets.keys()).sort();
+    let max = 0;
+    for (const arr of buckets.values()) max = Math.max(max, arr.length);
+    const out = [];
+    for (let i = 0; i < max; i++) {
+      for (const key of keys) {
+        const arr = buckets.get(key);
+        if (i < arr.length) out.push(arr[i]);
+      }
+    }
+    return out;
+  }
+  function diverseOrder(list) {
+    if (!list.length || state.filter !== 'all' || state.query) return list;
+    if (state.group === 'kids') {
+      /* 学段 × 学科轮流：前 80 款覆盖幼儿园小班到六年级下的五个学科 */
+      return interleave(list, (g) => {
+        const stage = g.cfg && Number.isFinite(Number(g.cfg.stage)) ? Number(g.cfg.stage) : 0;
+        const ci = Math.max(0, KIDS.indexOf(g.category));
+        return String(stage).padStart(2, '0') + '|' + String(ci).padStart(2, '0');
+      });
+    }
+    if (state.group === 'word') {
+      /* 年级 × 题型轮流：前 62 款覆盖一至六年级的全部题型 */
+      const topicIdx = new Map();
+      for (const g of list) {
+        let perGrade = topicIdx.get(g.category);
+        if (!perGrade) { perGrade = new Map(); topicIdx.set(g.category, perGrade); }
+        const topic = (g.cfg && g.cfg.topic) || '';
+        if (!perGrade.has(topic)) perGrade.set(topic, perGrade.size);
+      }
+      return interleave(list, (g) => {
+        const gi = Math.max(0, WORD.indexOf(g.category));
+        const perGrade = topicIdx.get(g.category);
+        const ti = (perGrade && perGrade.get((g.cfg && g.cfg.topic) || '')) || 0;
+        return String(ti).padStart(2, '0') + '|' + String(gi).padStart(2, '0');
+      });
+    }
+    return list;
+  }
+
   function visibleGames() {
     const q = state.query.trim().toLowerCase();
-    return state.games.filter((g) => {
+    const list = state.games.filter((g) => {
       if (state.group === 'favorites' && !state.favorites.includes(g.id)) return false;
       if (state.group !== 'all' && state.group !== 'favorites' && groupOf(g.category) !== state.group) return false;
       if (state.filter !== 'all' && g.category !== state.filter) return false;
       if (!q) return true;
       return (g.name + ' ' + g.en + ' ' + g.desc + ' ' + CAT_NAMES[g.category]).toLowerCase().includes(q);
     });
+    return diverseOrder(list);
   }
 
   function updateHeroCopy() {
@@ -155,14 +206,14 @@
     } else if (kids) {
       $('heroBadge').textContent = '🧸 儿童专区 8000 款 · 幼儿园到六年级 · 数学 / 语文 / 英语 / 认知 / 乐园';
       $('heroTitle').innerHTML = '边玩边学，<span>答对就有彩带烟花</span>';
-      $('heroDesc').textContent = '专为孩子设计的 8000 款启蒙小游戏：从幼儿园小班到六年级下共 16 个学段，看图数数、拼音识字、单词拼写、颜色形状、翻牌拼图、涂色迷宫；数学数字范围随年级逐步放大，三档难度循序渐进，吉祥物小黄鸡陪着一起闯关，答对还有彩带、星光与连击徽章，语音小老师会读规则、念题目、夸宝贝！';
+      $('heroDesc').textContent = '专为孩子设计的 8000 款启蒙小游戏：从幼儿园小班到六年级下共 16 个学段，看图数数、拼音识字、单词拼写、颜色形状、翻牌拼图、涂色迷宫；数学数字范围随年级逐步放大，三档难度循序渐进，吉祥物小黄鸡陪着一起闯关，答对还有彩带、星光与连击徽章，语音小老师会读规则、念题目、夸宝贝！列表每次展示 120 款，点「加载更多」继续翻，或用上方子分类按学科筛选。';
       $('heroEduBtn').textContent = '🔬 去学科乐园';
       $('heroKidsBtn').textContent = '🎲 随机玩一款儿童游戏';
       $('heroWordBtn').textContent = '📝 去应用题';
     } else if (word) {
       $('heroBadge').textContent = '📝 小学数学应用题 8000 道 · 一年级到六年级 · 62 类题型 · 每题都有分步解析';
       $('heroTitle').innerHTML = '读题、列式、作答，<span>把应用题变成闯关</span>';
-      $('heroDesc').textContent = '按年级划分的 8000 道小学数学应用题：一年级加减与比多比少，二年级乘除与单位换算，三年级周长面积与有余数除法，四年级速度总价与鸡兔同笼，五年级小数、面积与相遇问题，六年级分数、百分数、圆与圆柱圆锥。每题独立成关，支持选择或数字键盘作答，答对后展示分步解析，通关倒数 5 秒自动进入下一题。';
+      $('heroDesc').textContent = '按年级划分的 8000 道小学数学应用题：一年级加减与比多比少，二年级乘除与单位换算，三年级周长面积与有余数除法，四年级速度总价与鸡兔同笼，五年级小数、面积与相遇问题，六年级分数、百分数、圆与圆柱圆锥。每题独立成关，支持选择或数字键盘作答，答对后展示分步解析，通关倒数 5 秒自动进入下一题。列表每次展示 120 道，点「加载更多」继续翻。';
       $('heroEduBtn').textContent = '🔬 去学科乐园';
       $('heroKidsBtn').textContent = '🧸 去儿童专区';
       $('heroWordBtn').textContent = '🎲 随机做一道应用题';
@@ -280,7 +331,8 @@
   function renderGrid() {
     const list = visibleGames();
     const slice = list.slice(0, state.shown);
-    $('resultLine').textContent = `共 ${list.length} 款游戏，当前展示 ${slice.length} 款 · 难度：${SM.getDifficultyLabel()}${state.query ? '（搜索：' + state.query + '）' : ''}`;
+    const search = state.query ? `（搜索：${esc(state.query)}）` : '';
+    $('resultLine').innerHTML = `共 <b>${list.length}</b> 款游戏 · 已显示 <b>${slice.length}</b> 款 · 难度：${SM.getDifficultyLabel()}${search}`;
     $('emptyState').hidden = list.length > 0;
     if (!list.length) renderEmpty();
     $('gameGrid').innerHTML = slice.map(cardHTML).join('');
