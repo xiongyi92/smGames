@@ -31,7 +31,7 @@
     games: [], users: [], user: null,
     scores: {}, plays: {}, recent: {}, favorites: [], totalPlays: 0,
     group: 'all', filter: 'all', query: '', shown: PAGE,
-    current: null, instance: null,
+    current: null, instance: null, lastResult: null,
   };
 
   async function api(path, opts) {
@@ -137,19 +137,19 @@
     if (edu) {
       $('heroBadge').textContent = '🔬 学科乐园 8000 款 · 物理 / 化学 / 语文 / 数学 / 美术 / 科学';
       $('heroTitle').innerHTML = '玩着学、学着玩，<span>小小科学家出发啦</span>';
-      $('heroDesc').textContent = '把课堂知识变成 8000 款可动手的互动小游戏：投篮学重力、配试剂调颜色、接古诗算周长、画对称涂像素；20 个童趣主题 × 10 种玩法模式，三档难度循序渐进，答对还有彩带庆祝与小黄鸡加油！';
+      $('heroDesc').textContent = '把课堂知识变成 8000 款可动手的互动小游戏：投篮学重力、配试剂调颜色、接古诗算周长、画对称涂像素；20 个童趣主题 × 10 种玩法模式，三档难度循序渐进，答对还有彩带庆祝与小黄鸡加油，还会用语音把规则和鼓励读出来！';
       $('heroEduBtn').textContent = '🎲 随机玩一款学科游戏';
       $('heroKidsBtn').textContent = '🧸 去儿童专区';
     } else if (kids) {
       $('heroBadge').textContent = '🧸 儿童专区 800 款 · 数学 / 语文 / 英语 / 认知 / 乐园';
       $('heroTitle').innerHTML = '边玩边学，<span>答对就有彩带烟花</span>';
-      $('heroDesc').textContent = '专为孩子设计的启蒙小游戏：看图数数、拼音识字、单词拼写、颜色形状与涂色迷宫；三档难度循序渐进，吉祥物小黄鸡陪着一起闯关，答对还有彩带、星光与连击徽章！';
+      $('heroDesc').textContent = '专为孩子设计的启蒙小游戏：看图数数、拼音识字、单词拼写、颜色形状与涂色迷宫；三档难度循序渐进，吉祥物小黄鸡陪着一起闯关，答对还有彩带、星光与连击徽章，语音小老师会读规则、念题目、夸宝贝！';
       $('heroEduBtn').textContent = '🔬 去学科乐园';
       $('heroKidsBtn').textContent = '🎲 随机玩一款儿童游戏';
     } else {
       $('heroBadge').textContent = '🎈 9060 款免安装游戏 · 8000 学科乐园 + 800 儿童专区 + 260 经典进阶';
       $('heroTitle').innerHTML = '打开就开玩，<span>边玩边学更有趣</span>';
-      $('heroDesc').textContent = '物理实验、化学魔法、语文识字、数学思维、美术创作、科学探索，还有动作街机与儿童启蒙，共 9060 款零安装即开即玩；支持三档难度、开局详细规则、答对彩带庆祝，成绩与「最近玩过」自动保存。';
+      $('heroDesc').textContent = '物理实验、化学魔法、语文识字、数学思维、美术创作、科学探索，还有动作街机与儿童启蒙，共 9060 款零安装即开即玩；支持三档难度、开局详细规则、语音朗读引导、答对彩带庆祝，成绩与「最近玩过」自动保存。';
       $('heroEduBtn').textContent = '🔬 去学科乐园';
       $('heroKidsBtn').textContent = '🧸 去儿童专区';
     }
@@ -228,15 +228,50 @@
     });
   }
 
+  function renderEmpty() {
+    const box = $('emptyChips');
+    const text = $('emptyText');
+    if (text) {
+      const q = state.query.trim();
+      text.textContent = q
+        ? `没有找到和「${q}」有关的小游戏，换个关键词试试，或者点下面的推荐：`
+        : '这个分类里还没有内容，看看这些推荐吧：';
+    }
+    if (!box) return;
+    const tips = ['加法', '古诗', '英语', '贪吃蛇', '颜色', '2048'];
+    box.innerHTML = tips.map((t) => `<button class="empty-chip" data-q="${esc(t)}">🔎 ${esc(t)}</button>`).join('')
+      + '<button class="empty-chip empty-chip-reset" data-reset="1">♻️ 查看全部游戏</button>';
+    box.querySelectorAll('.empty-chip').forEach((b) => {
+      b.onclick = () => {
+        if (b.dataset.reset) {
+          state.group = 'all'; state.filter = 'all'; state.query = ''; state.shown = PAGE;
+          if ($('searchInput')) $('searchInput').value = '';
+          syncSearchClear(); renderTabs(); renderSubTabs(); renderGrid();
+          return;
+        }
+        state.group = 'all'; state.filter = 'all'; state.query = b.dataset.q; state.shown = PAGE;
+        if ($('searchInput')) $('searchInput').value = b.dataset.q;
+        syncSearchClear(); renderTabs(); renderSubTabs(); renderGrid();
+      };
+    });
+  }
+
   function renderGrid() {
     const list = visibleGames();
     const slice = list.slice(0, state.shown);
     $('resultLine').textContent = `共 ${list.length} 款游戏，当前展示 ${slice.length} 款 · 难度：${SM.getDifficultyLabel()}${state.query ? '（搜索：' + state.query + '）' : ''}`;
     $('emptyState').hidden = list.length > 0;
+    if (!list.length) renderEmpty();
     $('gameGrid').innerHTML = slice.map(cardHTML).join('');
     $('loadMore').hidden = slice.length >= list.length;
     $('loadMore').textContent = `加载更多（剩余 ${list.length - slice.length} 款）`;
     bindCards();
+  }
+
+  function syncSearchClear() {
+    const btn = $('searchClear');
+    const input = $('searchInput');
+    if (btn && input) btn.hidden = !input.value;
   }
 
   function updateStatsUI() {
@@ -288,10 +323,15 @@
     $('favPlayBtn').textContent = state.favorites.includes(state.current) ? '❤️' : '🤍';
   }
 
+  function setHash(hash) {
+    try { if (typeof history !== 'undefined' && history.replaceState) history.replaceState(null, '', hash || location.pathname + location.search); } catch (_) {}
+  }
+
   function openGame(id) {
     const game = state.games.find((g) => g.id === id);
     if (!game) return;
     state.current = id;
+    setHash('#play/' + encodeURIComponent(id));
     $('hubView').hidden = true; $('playView').hidden = false;
     document.body.classList.toggle('kids-mode', CHILD_CATS.includes(game.category));
     $('playIcon').textContent = game.icon;
@@ -299,6 +339,7 @@
     $('playEn').textContent = game.en + ' · ' + (CAT_NAMES[game.category] || game.category);
     $('playControls').textContent = game.controls;
     $('resultOverlay').hidden = true;
+    if ($('backTop')) $('backTop').hidden = true;
     $('hudScore').textContent = '0';
     $('hudBest').textContent = state.scores[id] || 0;
     updateFavButton(); setHint('准备就绪，开始吧！');
@@ -340,6 +381,7 @@
         renderRulesDetail(rules);
       }
       if (SM.Fx && SM.Fx.announce) SM.Fx.announce(game.icon, game.name);
+      if (SM.Voice && SM.Voice.announce) SM.Voice.announce(game.name);
       state.instance.start();
       if (SM.Fx && SM.Fx.say && SM.Fx.isEnabled() && !state.instance.rules) {
         SM.Fx.say(state.instance, SM.choice(['冲呀！加油！🚀', '准备好啦，开始吧！🌟', '今天也要破纪录！🏆']), 'happy', '🐣', 1.6);
@@ -348,6 +390,7 @@
   }
 
   async function onGameFinish(id, score, win, msg) {
+    state.lastResult = { win: !!win, msg: msg || '' };
     $('resultEmoji').textContent = win ? (score > 0 ? '🎉' : '✅') : '💥';
     $('resultTitle').textContent = win ? '挑战成功' : '游戏结束';
     $('resultMsg').textContent = msg || (win ? '干得漂亮！' : '再试一次吧～');
@@ -379,8 +422,10 @@
   function backToHub() {
     if (state.instance) { state.instance.dispose(); state.instance = null; }
     state.current = null;
+    setHash('');
     document.body.classList.remove('kids-mode');
     $('playView').hidden = true; $('hubView').hidden = false;
+    if ($('backTop')) $('backTop').hidden = true;
     renderRecent(); renderTabs(); renderSubTabs(); renderGrid();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -421,6 +466,77 @@
     document.body.classList.toggle('fx-off-hub', !on);
   }
 
+  /* ===== 语音引导：开关、状态同步与朗读入口 ===== */
+  function shortVoiceName(name) {
+    return String(name || '').split(/[-(（]/)[0].trim();
+  }
+  function syncVoiceUI() {
+    const V = SM.Voice;
+    const supported = !!(V && V.supported);
+    const on = supported && V.isEnabled();
+    const btn = $('voiceBtn');
+    if (btn) {
+      btn.textContent = !supported ? '🔇 语音不可用' : on ? '🔊 语音开' : '🔇 语音关';
+      btn.classList.toggle('voice-off', !on);
+      btn.title = supported
+        ? (on ? '语音引导已开启，点击关闭 (V)' : '语音引导已关闭，点击开启 (V)')
+        : '当前浏览器不支持语音朗读，请使用 Edge / Chrome';
+    }
+    const top = $('voiceTopBtn');
+    if (top) {
+      top.textContent = on ? '🗣️' : '🔇';
+      top.classList.toggle('voice-off', !on);
+      if (top.setAttribute) top.setAttribute('aria-pressed', on ? 'true' : 'false');
+      top.title = supported
+        ? (on ? '语音引导已开启，点击关闭 (V)' : '语音引导已关闭，点击开启 (V)')
+        : '当前浏览器不支持语音朗读，请使用 Edge / Chrome';
+    }
+    const st = $('voiceState');
+    if (st) {
+      const vn = supported && on ? shortVoiceName(V.getVoiceName()) : '';
+      st.textContent = !supported
+        ? '当前浏览器不支持语音朗读，换用 Edge 或 Chrome 就能听到语音引导啦。'
+        : on
+          ? `语音引导已开启${vn ? '（' + vn + '）' : ''}：开局读规则、答对夸奖、提示也会读出来。`
+          : '语音引导已关闭，点击「🔊 语音」或按 V 键开启。';
+    }
+    const rate = $('voiceRate');
+    const rateVal = $('voiceRateVal');
+    if (rate && V) {
+      const r = Number(V.getRate()) || 1.06;
+      rate.value = r;
+      if (rateVal) rateVal.textContent = r.toFixed(2) + '×';
+    }
+  }
+  function toggleVoice(force) {
+    const V = SM.Voice;
+    if (!V || !V.supported) {
+      setHint('当前浏览器不支持语音朗读，建议使用 Edge 或 Chrome 打开');
+      syncVoiceUI();
+      return false;
+    }
+    const on = force === undefined ? V.toggle() : V.setEnabled(force);
+    syncVoiceUI();
+    if (on) {
+      if (state.instance && state.instance.rules) V.speakRules(state.instance);
+      else V.test();
+      setHint('🔊 语音引导已开启，可以按 V 键随时开关');
+    } else {
+      setHint('🔇 语音引导已关闭');
+    }
+    return on;
+  }
+  function replayResult() {
+    const V = SM.Voice;
+    if (!V || !V.supported) { setHint('当前浏览器不支持语音朗读'); return; }
+    if (!V.isEnabled()) toggleVoice(true);
+    const r = state.lastResult || {};
+    const text = r.win
+      ? (r.msg || '干得漂亮！')
+      : `游戏结束。${r.msg || '再试一次吧～'}`;
+    V.speak(text, { priority: 3, force: true });
+  }
+
   function bindGlobal() {
     $('diffSwitch').querySelectorAll('button').forEach(b => {
       b.onclick = () => {
@@ -448,6 +564,26 @@
       syncFxUI();
       setHint(on ? '✨ 童趣特效已开启：得分星星、通关彩带、小黄鸡陪玩' : '已关闭童趣特效');
     };
+    if ($('voiceBtn')) $('voiceBtn').onclick = () => toggleVoice();
+    if ($('voiceTopBtn')) $('voiceTopBtn').onclick = () => toggleVoice();
+    if ($('speakRulesBtn')) $('speakRulesBtn').onclick = () => {
+      if (!SM.Voice || !SM.Voice.supported) { setHint('当前浏览器不支持语音朗读'); return; }
+      if (!SM.Voice.isEnabled()) { toggleVoice(true); return; }
+      if (state.instance && state.instance.rules) SM.Voice.speakRules(state.instance);
+      else setHint('本游戏暂无规则文本可以朗读');
+    };
+    if ($('speakResultBtn')) $('speakResultBtn').onclick = replayResult;
+    if ($('voiceTestBtn')) $('voiceTestBtn').onclick = () => {
+      if (!SM.Voice || !SM.Voice.supported) { setHint('当前浏览器不支持语音朗读'); return; }
+      if (!SM.Voice.isEnabled()) toggleVoice(true);
+      else { SM.Voice.test(); setHint('🔊 试听中：你好呀！我是小金，语音引导已开启，一起玩游戏吧！'); }
+    };
+    if ($('voiceRate')) $('voiceRate').oninput = (e) => {
+      if (!SM.Voice) return;
+      const r = SM.Voice.setRate(e.target.value);
+      try { localStorage.setItem('smgames_voice_rate', String(r)); } catch (_) {}
+      if ($('voiceRateVal')) $('voiceRateVal').textContent = Number(r).toFixed(2) + '×';
+    };
     $('heroRandomBtn').onclick = () => { const list = visibleGames(); if (list.length) openGame(SM.choice(list).id); };
     $('heroEduBtn').onclick = () => {
       state.group = 'edu'; state.filter = 'all'; state.shown = PAGE;
@@ -468,7 +604,19 @@
         state.favorites = r.favorites; updateFavButton(); renderTabs(); renderGrid();
       } catch (_) {}
     };
-    $('searchInput').oninput = (e) => { state.query = e.target.value; state.shown = PAGE; renderGrid(); };
+    $('searchInput').oninput = (e) => { state.query = e.target.value; state.shown = PAGE; syncSearchClear(); renderGrid(); };
+    if ($('searchClear')) $('searchClear').onclick = () => {
+      $('searchInput').value = ''; state.query = ''; state.shown = PAGE;
+      syncSearchClear(); renderGrid(); $('searchInput').focus();
+    };
+    const backTop = $('backTop');
+    if (backTop) {
+      backTop.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.addEventListener('scroll', () => {
+        const hubVisible = $('hubView') && !$('hubView').hidden;
+        backTop.hidden = !(hubVisible && window.scrollY > 520);
+      }, { passive: true });
+    }
     $('randomBtn').onclick = () => { const list = visibleGames(); if (list.length) openGame(SM.choice(list).id); };
     window.addEventListener('keydown', (e) => {
       const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
@@ -481,6 +629,7 @@
       }
       if (k === 'r' && !e.repeat) { launchGame(state.current); return; }
       if (k === 'm' && !e.repeat) { $('muteBtn').click(); return; }
+      if (k === 'v' && !e.repeat) { toggleVoice(); return; }
       if (!$('resultOverlay').hidden) return;
       if (state.instance) state.instance.keyDown(k, e);
     });
@@ -496,7 +645,11 @@
   async function init() {
     bindGlobal();
     try { const saved = localStorage.getItem('smgames_difficulty'); if (saved) SM.setDifficulty(saved); } catch (_) {}
-    syncDifficultyUI(); syncFxUI();
+    try {
+      const savedRate = localStorage.getItem('smgames_voice_rate');
+      if (savedRate && SM.Voice) SM.Voice.setRate(savedRate);
+    } catch (_) {}
+    syncDifficultyUI(); syncFxUI(); syncVoiceUI(); syncSearchClear();
     try {
       const [catalog, usersInfo] = await Promise.all([api('/api/games'), api('/api/users')]);
       state.games = catalog.games;
@@ -517,6 +670,14 @@
       $('resultLine').textContent = '无法连接后端服务，请以 python server.py 启动后再访问。';
     }
     updateStatsUI(); renderUserSwitch(); renderRecent(); renderTabs(); renderSubTabs(); renderGrid();
+    // 支持 #play/<游戏ID> 深链：刷新页面或分享链接可直接进入对应游戏
+    try {
+      const m = /^#play\/(.+)$/.exec(location.hash || '');
+      if (m) {
+        const id = decodeURIComponent(m[1]);
+        if (state.games.some((g) => g.id === id)) openGame(id);
+      }
+    } catch (_) {}
   }
   document.addEventListener('DOMContentLoaded', init);
 })();

@@ -24,9 +24,11 @@
       <label class="search-wrap">
         <span class="search-icon">🔍</span>
         <input id="searchInput" type="search" placeholder="搜游戏名、玩法或分类，如「加法」「贪吃蛇」「英语」…" autocomplete="off">
+        <button class="search-clear" id="searchClear" type="button" title="清空搜索" hidden>✕</button>
       </label>
       <button class="icon-btn" id="randomBtn" title="随机玩一局">🎲</button>
       <button class="icon-btn" id="muteBtn" title="开关音效">🔊</button>
+      <button class="icon-btn voice-btn" id="voiceTopBtn" title="开关语音引导 (V)" aria-pressed="true">🗣️</button>
       <div class="stat-pill" id="statPill" title="累计游玩次数">🎮 0</div>
     </div>
   </header>
@@ -43,6 +45,7 @@
           <span>🎚 简单 / 普通 / 困难</span>
           <span>📖 每款都有详细规则</span>
           <span>🎉 答对彩带庆祝</span>
+          <span>🔊 语音引导朗读规则与鼓励</span>
           <span>🕒 最近玩过一键续玩</span>
           <span>👦 熊学宇 / 熊学浩 双人独立存档</span>
         </div>
@@ -76,7 +79,11 @@
     <div class="result-line" id="resultLine"></div>
     <section class="grid" id="gameGrid"></section>
     <div class="load-more-wrap"><button class="btn-primary" id="loadMore" hidden>加载更多</button></div>
-    <div class="empty" id="emptyState" hidden>没有找到符合条件的小游戏，试试「加法」「2048」或换个关键词吧～</div>
+    <div class="empty" id="emptyState" hidden>
+      <div class="empty-emoji">🔍</div>
+      <p id="emptyText">没有找到符合条件的小游戏，换个关键词试试吧～</p>
+      <div class="empty-chips" id="emptyChips"></div>
+    </div>
   </main>
 
   <section id="playView" class="play-view" hidden>
@@ -99,6 +106,7 @@
         <div class="hud-box"><span>得分</span><strong id="hudScore">0</strong></div>
         <div class="hud-box"><span>最高</span><strong id="hudBest">0</strong></div>
         <button class="icon-btn rules-btn" id="rulesBtn" title="查看详细游戏规则">📖 规则</button>
+        <button class="icon-btn voice-btn" id="voiceBtn" title="开关语音引导 (V)">🔊 语音开</button>
         <button class="icon-btn fx-btn" id="fxBtn" title="开关童趣特效">✨ 特效</button>
         <button class="icon-btn" id="favPlayBtn" title="收藏">🤍</button>
         <button class="icon-btn" id="restartBtn" title="重新开始 (R)">🔄</button>
@@ -118,6 +126,7 @@
             <div class="result-user" id="resultUser"></div>
             <div class="result-actions">
               <button class="btn-primary" id="againBtn">再来一局</button>
+              <button class="btn-ghost" id="speakResultBtn" title="再听一遍本局成绩播报">🔊 再听一遍</button>
               <button class="btn-ghost" id="resultBackBtn">返回大厅</button>
             </div>
           </div>
@@ -125,8 +134,23 @@
       </div>
       <aside class="play-side">
         <div class="side-block rules-panel">
-          <h4>📖 详细游戏规则</h4>
+          <div class="side-head">
+            <h4>📖 详细游戏规则</h4>
+            <button class="side-mini" id="speakRulesBtn" title="朗读本游戏规则">🔊 听规则</button>
+          </div>
           <div id="rulesDetail"></div>
+        </div>
+        <div class="side-block voice-block">
+          <h4>🔊 语音引导</h4>
+          <p id="voiceState">开局自动朗读规则，答对会夸奖，提示也会读出来。</p>
+          <label class="voice-rate" for="voiceRate">
+            <span>语速</span>
+            <input id="voiceRate" type="range" min="0.8" max="1.4" step="0.02" value="1.06">
+            <span id="voiceRateVal">1.06×</span>
+          </label>
+          <div class="voice-actions">
+            <button class="side-mini" id="voiceTestBtn" title="试听当前语音">🔊 试听</button>
+          </div>
         </div>
         <div class="side-block">
           <h4>操作说明</h4>
@@ -138,16 +162,19 @@
         </div>
         <div class="side-block side-tips">
           <h4>快捷键</h4>
-          <p><kbd>R</kbd> 重开 · <kbd>Esc</kbd> 关闭规则 / 返回大厅<br><kbd>M</kbd> 静音开关</p>
+          <p><kbd>R</kbd> 重开 · <kbd>Esc</kbd> 关闭规则 / 返回大厅<br><kbd>M</kbd> 静音 · <kbd>V</kbd> 语音开关</p>
         </div>
       </aside>
     </div>
   </section>
 
+  <button class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部" hidden>↑</button>
+
   <footer class="footer">小金游戏厅 · HTML5 Canvas + Python 标准库打造，零第三方依赖 · 熊学宇 / 熊学浩 两位玩家各自保存成绩、收藏与最近玩过 · 双击桌面快捷方式即可打开</footer>
 
   <script src="/static/js/engine.js"></script>
   <script src="/static/js/ext/fx_layer.js"></script>
+  <script src="/static/js/voice.js"></script>
   <script src="/static/js/ext/shared.js"></script>
   <script src="/static/js/ext/general1.js"></script>
   <script src="/static/js/ext/general2.js"></script>
