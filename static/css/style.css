@@ -98,7 +98,7 @@ main { max-width: 1400px; margin: 0 auto; padding: 28px clamp(18px, 4vw, 52px) 6
   background: rgba(255, 255, 255, .09); border: 1px solid var(--line); color: #c9d8f6;
 }
 body.kids-hub .hero-features span {
-  background: rgba(255, 255, 255, .78); border-color: rgba(255, 255, 255, .95); color: #43577f;
+  background: rgba(255, 255, 255, .58); border-color: rgba(255, 255, 255, .68); color: #5a667a;
 }
 .hero-stats { display: flex; gap: 14px; position: relative; z-index: 2; }
 .hero-stat {
@@ -151,18 +151,19 @@ body.kids-hub .hero-features span {
 .filter-select:focus { border-color: var(--accent); }
 .section-chip { border-radius: 10px; padding: 8px 14px; font-size: 13px; }
 .section-chip.active { color: #08101f; border-color: transparent; background: linear-gradient(90deg, #ffd166, #ffa94d); }
-body.kids-hub .section-chip.active { background: linear-gradient(90deg, #ff6b6b, #ffa94d); color: #fff; }
+body.kids-hub .section-chip.active { background: linear-gradient(90deg, #e3b1a5, #e9c78f); color: #3b302c; }
 .filter-clear {
   border: 1px dashed var(--line); background: transparent; color: var(--dim);
   padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 600; cursor: pointer;
 }
 .filter-clear:hover:not(:disabled) { color: #ff8787; border-color: #ff8787; }
 .filter-clear:disabled { opacity: .35; cursor: default; }
-body.kids-hub .filter-select { background: rgba(255, 255, 255, .92); color: #2b3f6b; border-color: rgba(255, 255, 255, .95); }
-body.kids-hub .filter-label, body.kids-hub .filter-hint { color: #5a6e94; }
-body.kids-hub .filter-clear { color: #5a6e94; border-color: rgba(43, 63, 107, .25); }
+body.kids-hub .filter-select { background: rgba(255, 255, 255, .78); color: #3d4d68; border-color: rgba(255, 255, 255, .8); }
+body.kids-hub .filter-label, body.kids-hub .filter-hint { color: #6b7688; }
+body.kids-hub .filter-clear { color: #6b7688; border-color: rgba(70, 82, 105, .22); }
+body.kids-hub .filter-clear:hover:not(:disabled) { color: #b47a7a; border-color: #c99a9a; }
 .result-path { color: var(--text); font-weight: 700; }
-body.kids-hub .result-path { color: #b3436f; }
+body.kids-hub .result-path { color: #9c6577; }
 
 .load-more-wrap { text-align: center; padding: 26px 0 0; }
 .load-more-wrap [hidden] { display: none; }
@@ -284,10 +285,10 @@ body.kids-hub .result-path { color: #b3436f; }
 .next-bar i { display: block; height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width .95s linear; }
 .next-actions { display: flex; gap: 8px; justify-content: center; }
 .next-actions .btn-primary, .next-actions .btn-ghost { font-size: 13px; padding: 8px 15px; }
-body.kids-mode .result-next { background: rgba(255, 212, 59, .16); border-color: #ffd43b; }
-body.kids-mode .next-count-row { color: #5b7098; }
-body.kids-mode .next-count-row strong { color: #e8590c; }
-body.kids-mode .next-name { color: #1c7ed6; }
+body.kids-mode .result-next { background: rgba(226, 201, 140, .12); border-color: #d9c27f; }
+body.kids-mode .next-count-row { color: #63718a; }
+body.kids-mode .next-count-row strong { color: #b8734c; }
+body.kids-mode .next-name { color: #5b7f9e; }
 .btn-primary, .btn-ghost {
   padding: 10px 20px; border-radius: 11px; font-size: 14px; font-weight: 700; cursor: pointer;
   border: 1px solid transparent; transition: transform .15s;
@@ -325,59 +326,59 @@ kbd {
   .hero-stat { flex: 1; min-width: 0; }
 }
 
-/* ===== 儿童专区：明亮糖果主题 ===== */
-body.kids-hub .glow-a { background: #ff8fb1; opacity: .32; }
-body.kids-hub .glow-b { background: #ffd166; opacity: .3; }
+/* ===== 儿童专区：柔和奶油糖果主题 ===== */
+body.kids-hub .glow-a { background: #d9a3ad; opacity: .18; }
+body.kids-hub .glow-b { background: #dcc28f; opacity: .16; }
 body.kids-hub .hero {
-  background: linear-gradient(125deg, #9be0ff 0%, #ffd6e8 52%, #fff2b2 100%);
-  border-color: rgba(255, 255, 255, .85);
-  box-shadow: 0 20px 55px rgba(255, 140, 180, .25);
+  background: linear-gradient(125deg, #dcecef 0%, #f0e3e5 52%, #f5eeda 100%);
+  border-color: rgba(255, 255, 255, .62);
+  box-shadow: 0 20px 55px rgba(150, 125, 130, .16);
 }
 body.kids-hub .hero-badge {
-  color: #b3436f; background: rgba(255, 255, 255, .85); border-color: rgba(255, 255, 255, .95);
+  color: #8e5d6b; background: rgba(255, 255, 255, .68); border-color: rgba(255, 255, 255, .78);
   font-weight: 700;
 }
-body.kids-hub .hero h2 { color: #2b3f6b; }
+body.kids-hub .hero h2 { color: #3b4a63; }
 body.kids-hub .hero h2 span {
-  background: linear-gradient(90deg, #ff6b6b, #ff922b);
+  background: linear-gradient(90deg, #c97f7b, #d0a06a);
   -webkit-background-clip: text; background-clip: text;
 }
-body.kids-hub .hero p { color: #43577f; font-weight: 500; }
-body.kids-hub .hero-stat { background: rgba(255, 255, 255, .72); border-color: rgba(255, 255, 255, .9); }
-body.kids-hub .hero-stat strong { color: #ff6b6b; }
-body.kids-hub .hero-stat span { color: #5a6e94; }
+body.kids-hub .hero p { color: #5b6679; font-weight: 500; }
+body.kids-hub .hero-stat { background: rgba(255, 255, 255, .58); border-color: rgba(255, 255, 255, .7); }
+body.kids-hub .hero-stat strong { color: #c97872; }
+body.kids-hub .hero-stat span { color: #6b7688; }
 body.kids-hub .tab-kids.active {
-  background: linear-gradient(90deg, #ff6b6b, #ffa94d, #ffd43b);
-  color: #fff; box-shadow: 0 8px 22px rgba(255, 107, 107, .35);
+  background: linear-gradient(90deg, #e2b3a9, #e9cc9b);
+  color: #3b302c; box-shadow: 0 8px 22px rgba(165, 130, 115, .2);
 }
 body.kids-hub .subtab.active {
-  background: linear-gradient(90deg, #f06595, #ffa94d); color: #fff; border-color: transparent;
+  background: linear-gradient(90deg, #e3b7b1, #e9cc9d); color: #3b302c; border-color: transparent;
 }
 .card[data-cat^="kids-"] {
-  background: linear-gradient(155deg, rgba(255, 255, 255, .96), rgba(233, 245, 255, .92));
-  border-color: rgba(255, 255, 255, .75);
+  background: linear-gradient(155deg, rgba(251, 250, 247, .95), rgba(237, 242, 244, .9));
+  border-color: rgba(255, 255, 255, .55);
 }
-.card[data-cat="kids-math"] { background: linear-gradient(155deg, #fff8e6, #fff0d6); }
-.card[data-cat="kids-chinese"] { background: linear-gradient(155deg, #fff0f5, #ffe0eb); }
-.card[data-cat="kids-english"] { background: linear-gradient(155deg, #eaf6ff, #d9ecff); }
-.card[data-cat="kids-cognition"] { background: linear-gradient(155deg, #f1ecff, #e3dcff); }
-.card[data-cat="kids-play"] { background: linear-gradient(155deg, #eafff3, #d7f8e8); }
+.card[data-cat="kids-math"] { background: linear-gradient(155deg, #faf5e9, #f5eddc); }
+.card[data-cat="kids-chinese"] { background: linear-gradient(155deg, #faf0f1, #f4e4e7); }
+.card[data-cat="kids-english"] { background: linear-gradient(155deg, #eff5f7, #e4edf2); }
+.card[data-cat="kids-cognition"] { background: linear-gradient(155deg, #f4f1f7, #eae5f0); }
+.card[data-cat="kids-play"] { background: linear-gradient(155deg, #eff6f0, #e4eee6); }
 .card[data-cat^="kids-"]:hover {
   transform: translateY(-6px) rotate(-.6deg);
-  border-color: rgba(255, 255, 255, .95);
-  box-shadow: 0 18px 36px rgba(120, 130, 190, .24);
+  border-color: rgba(255, 255, 255, .72);
+  box-shadow: 0 18px 36px rgba(115, 125, 145, .18);
 }
 .card[data-cat^="kids-"] .card-icon {
   font-size: 30px; width: 54px; height: 54px; border-radius: 17px;
-  background: rgba(255, 255, 255, .85); border-color: rgba(255, 255, 255, .95);
-  box-shadow: 0 5px 14px rgba(120, 130, 190, .16);
+  background: rgba(255, 255, 255, .76); border-color: rgba(255, 255, 255, .82);
+  box-shadow: 0 5px 14px rgba(115, 125, 145, .13);
 }
-.card[data-cat^="kids-"] h3 { color: #2b3f6b; }
+.card[data-cat^="kids-"] h3 { color: #3d4d68; }
 .card[data-cat^="kids-"] .card-en,
 .card[data-cat^="kids-"] .card-desc,
-.card[data-cat^="kids-"] .card-meta { color: #62779f; }
-.card[data-cat^="kids-"] .card-tag { background: rgba(255, 255, 255, .7); }
-.card[data-cat^="kids-"] .stars { color: #ff922b; }
+.card[data-cat^="kids-"] .card-meta { color: #6c7a92; }
+.card[data-cat^="kids-"] .card-tag { background: rgba(255, 255, 255, .55); }
+.card[data-cat^="kids-"] .stars { color: #d3915f; }
 
 /* 分年级应用题卡片：清爽蓝绿 */
 .card[data-cat^="word-"] {
@@ -401,42 +402,42 @@ body.kids-hub .subtab.active {
 .card[data-cat^="word-"] .card-tag { background: rgba(255, 255, 255, .7); }
 .card[data-cat^="word-"] .stars { color: #0ca678; }
 
-/* 儿童游戏游玩页：糖果相框与明快结算卡 */
+/* 儿童游戏游玩页：柔和糖果相框与结算卡 */
 body.kids-mode .play-header {
   padding: 12px 18px; border-radius: 18px;
-  background: linear-gradient(90deg, rgba(255, 214, 230, .22), rgba(155, 224, 255, .22), rgba(255, 238, 170, .22));
-  border: 1px solid rgba(255, 255, 255, .28);
+  background: linear-gradient(90deg, rgba(235, 213, 221, .18), rgba(205, 226, 233, .18), rgba(238, 228, 202, .18));
+  border: 1px solid rgba(255, 255, 255, .2);
 }
 body.kids-mode .play-icon {
-  background: linear-gradient(135deg, #ffd43b, #ff922b); border-color: rgba(255, 255, 255, .6);
-  box-shadow: 0 6px 18px rgba(255, 180, 60, .3);
+  background: linear-gradient(135deg, #e4c98f, #d9a46d); border-color: rgba(255, 255, 255, .45);
+  box-shadow: 0 6px 18px rgba(170, 135, 95, .22);
 }
-body.kids-mode .play-title h2 { color: #ffe066; }
+body.kids-mode .play-title h2 { color: #efdca6; }
 body.kids-mode .play-title small { color: #b7c8ea; }
 body.kids-mode .canvas-shell {
   border: 4px solid transparent;
   background: linear-gradient(#fff, #fff) padding-box,
-              linear-gradient(120deg, #ff6b6b, #ffd43b, #51cf66, #4dabf7, #b197fc) border-box;
-  box-shadow: 0 22px 60px rgba(255, 130, 170, .22);
+              linear-gradient(120deg, #c99191, #d5ac7d, #9db9a5, #90b3c7, #b0a4c8) border-box;
+  box-shadow: 0 22px 60px rgba(145, 125, 130, .2);
 }
-body.kids-mode .result-overlay { background: rgba(43, 63, 107, .42); }
+body.kids-mode .result-overlay { background: rgba(43, 63, 107, .38); }
 body.kids-mode .result-card {
-  color: #2b3f6b;
-  background: linear-gradient(160deg, #ffffff, #fff7e6);
-  border: 4px solid #ffd43b;
-  box-shadow: 0 22px 55px rgba(43, 63, 107, .35);
+  color: #3d4d68;
+  background: linear-gradient(160deg, #fffdf8, #faf3e4);
+  border: 4px solid #e2c98c;
+  box-shadow: 0 22px 55px rgba(43, 63, 107, .3);
 }
 body.kids-mode .result-card p,
-body.kids-mode .result-card .result-score { color: #5b7098; }
-body.kids-mode .result-score strong { color: #ff6b6b; }
-body.kids-mode .result-best { color: #20c997; font-weight: 700; }
+body.kids-mode .result-card .result-score { color: #63718a; }
+body.kids-mode .result-score strong { color: #c97872; }
+body.kids-mode .result-best { color: #3fa88b; font-weight: 700; }
 body.kids-mode .result-card .btn-primary {
-  background: linear-gradient(90deg, #ff6b6b, #ffa94d); color: #fff;
-  box-shadow: 0 6px 18px rgba(255, 107, 107, .32);
+  background: linear-gradient(90deg, #e3b3a4, #e9c991); color: #3b302c;
+  box-shadow: 0 6px 18px rgba(160, 130, 110, .22);
 }
 body.kids-mode .side-block { background: rgba(30, 42, 72, .82); }
-body.kids-mode .side-block h4 { color: #ffd43b; }
-body.kids-mode .hint-text { color: #7ee8c0 !important; }
+body.kids-mode .side-block h4 { color: #e8d49a; }
+body.kids-mode .hint-text { color: #8ed7bb !important; }
 
 /* ===== 详细游戏规则面板 ===== */
 .rules-btn {
@@ -444,7 +445,7 @@ body.kids-mode .hint-text { color: #7ee8c0 !important; }
   border-color: rgba(255, 209, 102, .45); color: var(--gold);
 }
 .rules-btn:hover { border-color: var(--gold); background: rgba(255, 209, 102, .12); }
-body.kids-mode .rules-btn { color: #ffe066; border-color: rgba(255, 224, 102, .6); }
+body.kids-mode .rules-btn { color: #e8d49a; border-color: rgba(232, 212, 154, .5); }
 .rules-panel { border-color: rgba(76, 201, 240, .3); }
 .rules-panel h4 { font-size: 14px; }
 .rule-goal {
@@ -470,8 +471,8 @@ body.kids-mode .rules-btn { color: #ffe066; border-color: rgba(255, 224, 102, .6
 }
 .rule-key { font-size: 11px; color: var(--accent); font-weight: 700; }
 .rule-val { font-size: 12px; color: var(--dim); line-height: 1.55; }
-body.kids-mode .rule-steps li b { background: #ffd43b; color: #2b3f6b; }
-body.kids-mode .rule-key { color: #ffd43b; }
+body.kids-mode .rule-steps li b { background: #e2c98c; color: #3b302c; }
+body.kids-mode .rule-key { color: #e2c98c; }
 
 /* ===== 最近玩过 · 记录卡片 ===== */
 .recent-section {
@@ -501,8 +502,8 @@ body.kids-mode .rule-key { color: #ffd43b; }
   box-shadow: 0 12px 26px rgba(0, 0, 0, .28);
 }
 .recent-card.is-kids {
-  background: linear-gradient(150deg, rgba(255, 248, 230, .96), rgba(255, 235, 242, .94));
-  border-color: rgba(255, 255, 255, .8);
+  background: linear-gradient(150deg, rgba(250, 247, 241, .93), rgba(247, 237, 239, .9));
+  border-color: rgba(255, 255, 255, .62);
 }
 .recent-card.is-kids h4, .recent-card.is-kids .recent-cat,
 .recent-card.is-kids .recent-time, .recent-card.is-kids .recent-time small { color: #3a4f78; }
@@ -516,7 +517,7 @@ body.kids-mode .rule-key { color: #ffd43b; }
   width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
   font-size: 23px; background: rgba(76, 201, 240, .14); border: 1px solid rgba(76, 201, 240, .28);
 }
-.recent-card.is-kids .recent-icon { background: #ffffff; border-color: #ffe0a8; }
+.recent-card.is-kids .recent-icon { background: #fbfaf7; border-color: #e7d8c6; }
 .recent-main { min-width: 0; }
 .recent-main h4 {
   margin: 1px 0 3px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -531,11 +532,15 @@ body.kids-mode .rule-key { color: #ffd43b; }
 }
 .recent-time small { font-weight: 500; color: var(--dim); }
 body.kids-hub .recent-section {
-  background: rgba(255, 255, 255, .78); border-color: rgba(255, 255, 255, .95);
+  background: rgba(249, 248, 244, .72); border-color: rgba(255, 255, 255, .78);
 }
-body.kids-hub .recent-head h3 { color: #2b3f6b; }
-body.kids-hub .recent-head span { color: #5d7198; }
-body.kids-hub .recent-card.is-kids { border-color: #ffd8a8; }
+body.kids-hub .recent-head h3 { color: #3d4d68; }
+body.kids-hub .recent-head span { color: #6c7a92; }
+body.kids-hub .recent-card.is-kids { border-color: #e7d8c6; }
+body.kids-hub .recent-new {
+  color: #3b302c; background: linear-gradient(90deg, #e6d29c, #e2bb8d);
+  animation: none;
+}
 
 /* ===== 学科乐园 16800：明亮实验室主题 ===== */
 body.edu-hub .glow-a { background: #4dabf7; opacity: .3; }
@@ -600,7 +605,7 @@ body.edu-hub .recent-head span { color: #497066; }
 .card[data-cat^="edu-"] .card-meta { color: #4a6b66; }
 .card[data-cat^="edu-"] .card-tag { background: rgba(255, 255, 255, .72); }
 .card[data-cat^="edu-"] .stars { color: #f08c00; }
-body.kids-mode .rules-panel h4 { color: #ffd43b; }
+body.kids-mode .rules-panel h4 { color: #e2c98c; }
 
 /* ===== 全平台童趣动效与交互优化 ===== */
 .fx-btn { font-size: 13px; font-weight: 700; padding: 0 12px; border-color: rgba(181, 101, 247, .45); color: #d0bfff; }
@@ -662,9 +667,15 @@ body.edu-hub .hero-cta.btn-ghost, body.kids-hub .hero-cta.btn-ghost {
 body.edu-hub .hero-cta.btn-ghost:hover, body.kids-hub .hero-cta.btn-ghost:hover {
   background: #fff; color: #1b4332;
 }
-body.kids-hub .hero-cta.btn-primary, body.edu-hub .hero-cta.btn-primary {
-  box-shadow: 0 8px 20px rgba(255, 146, 43, .38);
+body.kids-hub .hero-cta.btn-primary {
+  background: linear-gradient(90deg, #e3b3a4, #e9c991);
+  color: #3b302c; box-shadow: 0 8px 20px rgba(160, 130, 110, .22);
 }
+body.kids-hub .hero-cta.btn-ghost {
+  color: #4a5a70; background: rgba(255, 255, 255, .58); border-color: rgba(255, 255, 255, .7);
+}
+body.kids-hub .hero-cta.btn-ghost:hover { background: rgba(255, 255, 255, .78); color: #33445c; }
+body.edu-hub .hero-cta.btn-primary { box-shadow: 0 8px 20px rgba(255, 146, 43, .38); }
 /* 学科乐园：动态渐变描边，让明亮主题更有活力 */
 body.edu-hub .hero {
   border: 2px solid transparent;
@@ -682,7 +693,7 @@ body.kids-hub .hero-deco .deco { animation-duration: 4.8s; }
 }
 /* 卡片悬停光晕：按学科配色 */
 .card[data-cat^="edu-"]:hover { box-shadow: 0 16px 34px rgba(12, 166, 120, .24), 0 0 0 1px rgba(255, 255, 255, .6) inset; }
-.card[data-cat^="kids-"]:hover { box-shadow: 0 16px 34px rgba(255, 146, 43, .26); }
+.card[data-cat^="kids-"]:hover { box-shadow: 0 16px 34px rgba(115, 125, 145, .18); }
 /* 儿童/学科卡片：顶部小彩带装饰 */
 .card[data-cat^="kids-"], .card[data-cat^="edu-"] { overflow: hidden; }
 .card[data-cat^="kids-"]::before, .card[data-cat^="edu-"]::before {
@@ -697,7 +708,10 @@ body.kids-hub .hero-deco .deco { animation-duration: 4.8s; }
 .card[data-cat="edu-math"]::before { background: linear-gradient(90deg, #51cf66, #8ce99a); }
 .card[data-cat="edu-art"]::before { background: linear-gradient(90deg, #f06595, #ffdeeb); }
 .card[data-cat="edu-science"]::before { background: linear-gradient(90deg, #20c997, #66d9e8); }
-.card[data-cat^="kids-"]::before { opacity: .7; }
+.card[data-cat^="kids-"]::before {
+  background: linear-gradient(90deg, #c99191, #d5ac7d, #9db9a5, #90b3c7, #b0a4c8);
+  opacity: .5;
+}
 
 /* 游玩页：特效按钮与提示区的小动效 */
 .fx-btn:not(.fx-off) { text-shadow: 0 0 12px rgba(177, 151, 252, .55); }
