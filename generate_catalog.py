@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成完整游戏目录 games.json：基础 60 款 + 进阶 200 款 + 儿童 800 款 + 学科 16800 款 = 17860 款。
+"""生成完整游戏目录 games.json：基础 60 款 + 进阶 200 款 + 儿童 8000 款 + 学科 16800 款 = 25060 款。
 
 基础目录来自 catalog_base.json；扩展游戏采用「引擎 + 规则/内容配置」架构，
 由 static/js/ext/*.js 中的共享引擎动态注册，保证每款游戏都可玩且规则/题目不同。
@@ -298,13 +298,40 @@ GENERAL = [
      ])),
 ]
 
-# ---------- 800 款儿童游戏（20 引擎 × 40 配置） ----------
-KID_MODES = [
-    ("轻松练习", {"limit": 0, "target": 8, "lives": 5, "hint": True}, "无时限、有提示、答 8 题"),
-    ("限时挑战", {"limit": 60, "target": 12, "lives": 3, "hint": True}, "60 秒限时冲分"),
-    ("连击闯关", {"limit": 0, "target": 15, "lives": 3, "combo": True}, "连对积攒星星连击"),
-    ("小小大师", {"limit": 45, "target": 15, "lives": 2, "hint": False}, "45 秒、无提示、高目标"),
+# ---------- 8000 款儿童游戏（20 引擎 × 16 学段 × 5 主题 × 5 模式） ----------
+# 16 个学段：幼儿园小班到六年级下，每个学段 5 个主题 × 5 种玩法 = 25 款/引擎
+KID_STAGES = [
+    ("幼儿园小班", 0), ("幼儿园中班", 0), ("幼儿园大班", 0), ("幼小衔接", 1),
+    ("一年级上", 1), ("一年级下", 1), ("二年级上", 2), ("二年级下", 2),
+    ("三年级上", 3), ("三年级下", 3), ("四年级上", 4), ("四年级下", 4),
+    ("五年级上", 5), ("五年级下", 5), ("六年级上", 6), ("六年级下", 6),
 ]
+
+KID_MODES = [
+    ("轻松练习", {"limit": 0, "target": 6, "lives": 5, "hint": True}, "无时限、有提示"),
+    ("限时挑战", {"limit": 60, "target": 10, "lives": 3, "hint": True}, "60 秒限时冲分"),
+    ("连击闯关", {"limit": 0, "target": 12, "lives": 3, "combo": True}, "连对积攒星星连击"),
+    ("小小大师", {"limit": 45, "target": 12, "lives": 2, "hint": False}, "45 秒、无提示、高目标"),
+    ("星级挑战", {"limit": 90, "target": 15, "lives": 1, "hint": False, "combo": True}, "90 秒、仅 1 次机会、连击加分"),
+]
+
+# 部分引擎按学段调整难度参数（max / 翻牌网格 / 拼图阶数 / 迷宫大小）
+KID_STAGE_OVERRIDES = {
+    "k-math-visual": {"max": [5, 5, 5, 5, 10, 10, 10, 10, 10, 10, 12, 12, 12, 12, 12, 12]},
+    "k-count": {"max": [5, 5, 8, 10, 10, 12, 15, 18, 20, 20, 24, 24, 24, 24, 24, 24]},
+    "k-compare": {"max": [10, 20, 30, 50, 100, 100, 100, 200, 500, 500, 1000, 1000, 10000, 10000, 100000, 100000]},
+    "k-pairmem": {"grid": [(4, 3), (4, 3), (4, 3), (4, 4), (4, 4), (4, 4), (5, 4), (5, 4),
+                           (5, 4), (5, 4), (6, 4), (6, 4), (6, 4), (6, 4), (6, 4), (6, 4)]},
+    "k-jigsaw": {"n": [2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5]},
+    "k-maze": {"grid": [(7, 5), (7, 5), (9, 5), (9, 7), (9, 7), (9, 7), (11, 7), (11, 7),
+                        (11, 9), (11, 9), (13, 9), (13, 9), (13, 11), (15, 11), (15, 11), (17, 11)]},
+}
+
+# 按学段由易到难重新排列主题（只对需要调整顺序的引擎生效）
+KID_TOPIC_ORDER = {
+    "k-math-choice": [0, 1, 8, 7, 4, 2, 3, 13, 9, 10, 11, 12, 16, 5, 6, 14, 15, 17, 18, 19],
+    "k-math-input": [0, 1, 2, 3, 8, 9, 10, 11, 4, 5, 12, 15, 6, 7, 13, 14, 16, 18, 17, 19],
+}
 
 KIDS = [
     ("k-math-choice", "kids-math", "➕", "数学选择题", "看题目，点击正确的答案卡片。", "点击正确选项", [
@@ -328,20 +355,20 @@ KIDS = [
         ("数的组成", {"topic": "split"}), ("比多少", {"topic": "more"}),
         ("凑十填空", {"topic": "make10"}), ("加倍减半", {"topic": "double"}),
         ("减法逆运算", {"topic": "inverse"}), ("整十加减", {"topic": "add100"}),
-        ("单位换算", {"topic": "unit"}), ("时钟整点", {"topic": "clock"}),
+        ("单位换算", {"topic": "unit"}), ("找规律填数", {"topic": "pattern"}),
         ("钱数计算", {"topic": "money"}), ("混合心算", {"topic": "mix"}),
     ]),
     ("k-math-visual", "kids-math", "🍎", "看图学数学", "数一数画面中的小图案，完成图示算术。", "数清图案后点击答案", [
+        ("数水果", {"topic": "fruit", "op": "count"}), ("数动物", {"topic": "animal", "op": "count"}),
         ("水果加法", {"topic": "fruit", "op": "+"}), ("水果减法", {"topic": "fruit", "op": "-"}),
         ("动物加法", {"topic": "animal", "op": "+"}), ("动物减法", {"topic": "animal", "op": "-"}),
         ("星星加法", {"topic": "star", "op": "+"}), ("气球加法", {"topic": "balloon", "op": "+"}),
         ("花朵减法", {"topic": "flower", "op": "-"}), ("小鱼加法", {"topic": "fish", "op": "+"}),
         ("糖果加法", {"topic": "candy", "op": "+"}), ("汽车减法", {"topic": "car", "op": "-"}),
-        ("数一数水果", {"topic": "fruit", "op": "count"}), ("数一数动物", {"topic": "animal", "op": "count"}),
-        ("数一数星星", {"topic": "star", "op": "count"}), ("哪边更多", {"topic": "fruit", "op": "more"}),
-        ("分组加法", {"topic": "candy", "op": "groups"}), ("平分糖果", {"topic": "candy", "op": "share"}),
-        ("图形计数", {"topic": "shape", "op": "count"}), ("彩色气球数数", {"topic": "balloon", "op": "count"}),
-        ("连加图案", {"topic": "star", "op": "chain"}), ("图示综合", {"topic": "animal", "op": "mix"}),
+        ("数星星", {"topic": "star", "op": "count"}), ("哪边更多", {"topic": "fruit", "op": "more"}),
+        ("分组乘法", {"topic": "candy", "op": "×"}), ("平均分", {"topic": "candy", "op": "÷"}),
+        ("图形计数", {"topic": "shape", "op": "count"}), ("气球数数", {"topic": "balloon", "op": "count"}),
+        ("连乘图案", {"topic": "star", "op": "×"}), ("图示综合", {"topic": "animal", "op": "mix"}),
     ]),
     ("k-numberline", "kids-math", "📏", "数字跳跳乐", "沿数字轨道跳到正确位置，直观理解加减。", "点击目标数字或按左右键", [
         ("0~10 向前跳", {"max": 10, "op": "+"}), ("0~10 向后跳", {"max": 10, "op": "-"}),
@@ -464,16 +491,16 @@ KIDS = [
         ("大小形状", {"topic": "size"}), ("形状总复习", {"topic": "mix"}),
     ]),
     ("k-count", "kids-cognition", "🔢", "数一数", "数清画面中物品的数量，选出正确数字。", "数一数，点击对应数字", [
-        ("数苹果 1~5", {"max": 5, "item": "🍎"}), ("数星星 1~5", {"max": 5, "item": "⭐"}),
-        ("数小猫 1~8", {"max": 8, "item": "🐱"}), ("数气球 1~10", {"max": 10, "item": "🎈"}),
-        ("数花朵 1~10", {"max": 10, "item": "🌸"}), ("数小鱼 1~12", {"max": 12, "item": "🐟"}),
-        ("数糖果 1~15", {"max": 15, "item": "🍬"}), ("数汽车 1~12", {"max": 12, "item": "🚗"}),
-        ("数水果 1~20", {"max": 20, "item": "🍓"}), ("数小动物 1~20", {"max": 20, "item": "🐥"}),
-        ("数到 10 倒数", {"max": 10, "mode": "countdown"}), ("数一数少了谁", {"max": 10, "mode": "missing"}),
-        ("两堆合起来", {"max": 12, "mode": "two"}), ("数图形", {"max": 12, "item": "🔺"}),
-        ("数颜色", {"max": 12, "mode": "color"}), ("数一数填数字", {"max": 15, "mode": "fill"}),
-        ("多的一堆", {"max": 15, "mode": "more"}), ("少的一堆", {"max": 15, "mode": "less"}),
-        ("数数接龙", {"max": 20, "mode": "chain"}), ("数数大挑战", {"max": 30, "mode": "mix"}),
+        ("数苹果", {"item": "🍎"}), ("数星星", {"item": "⭐"}),
+        ("数小猫", {"item": "🐱"}), ("数气球", {"item": "🎈"}),
+        ("数花朵", {"item": "🌸"}), ("数小鱼", {"item": "🐟"}),
+        ("数糖果", {"item": "🍬"}), ("数汽车", {"item": "🚗"}),
+        ("数水果", {"item": "🍓"}), ("数小动物", {"item": "🐥"}),
+        ("倒数练习", {"mode": "countdown"}), ("少了谁", {"mode": "missing"}),
+        ("两堆合起来", {"mode": "two"}), ("数图形", {"item": "🔺"}),
+        ("数颜色", {"mode": "color"}), ("填数字", {"mode": "fill"}),
+        ("多的一堆", {"mode": "more"}), ("少的一堆", {"mode": "less"}),
+        ("数数接龙", {"mode": "chain"}), ("数数大挑战", {"mode": "mix"}),
     ]),
     ("k-category", "kids-cognition", "🗂️", "分类小达人", "把物品放进正确的类别，找出不属于同类的一个。", "点击对应类别或不同项", [
         ("水果与蔬菜", {"cats": "fruitveg"}), ("动物与植物", {"cats": "animalplant"}),
@@ -500,60 +527,50 @@ KIDS = [
         ("天平平衡", {"attr": "balance"}), ("比较总动员", {"attr": "mix"}),
     ]),
     ("k-pairmem", "kids-play", "🃏", "儿童翻牌乐园", "翻开卡片找到相同的图案配对，全部找出即通关。", "点击两张卡片翻面", [
-        ("水果翻牌 3×4", {"cols": 4, "rows": 3, "theme": "fruit"}),
-        ("动物翻牌 3×4", {"cols": 4, "rows": 3, "theme": "animal"}),
-        ("表情翻牌 4×4", {"cols": 4, "rows": 4, "theme": "emoji"}),
-        ("颜色翻牌 4×4", {"cols": 4, "rows": 4, "theme": "color"}),
-        ("数字翻牌 4×4", {"cols": 4, "rows": 4, "theme": "number"}),
-        ("形状翻牌 4×4", {"cols": 4, "rows": 4, "theme": "shape"}),
-        ("车辆翻牌 4×5", {"cols": 5, "rows": 4, "theme": "vehicle"}),
-        ("字母翻牌 4×5", {"cols": 5, "rows": 4, "theme": "alpha"}),
-        ("花朵翻牌 3×4", {"cols": 4, "rows": 3, "theme": "flower"}),
-        ("海洋翻牌 4×4", {"cols": 4, "rows": 4, "theme": "ocean"}),
-        ("食物翻牌 4×4", {"cols": 4, "rows": 4, "theme": "food"}),
-        ("太空翻牌 4×5", {"cols": 5, "rows": 4, "theme": "space"}),
-        ("恐龙翻牌 4×4", {"cols": 4, "rows": 4, "theme": "dino"}),
-        ("音符翻牌 4×4", {"cols": 4, "rows": 4, "theme": "music"}),
-        ("运动翻牌 4×4", {"cols": 4, "rows": 4, "theme": "sport"}),
-        ("职业翻牌 4×5", {"cols": 5, "rows": 4, "theme": "job"}),
-        ("天气翻牌 3×4", {"cols": 4, "rows": 3, "theme": "weather"}),
-        ("汉字翻牌 4×4", {"cols": 4, "rows": 4, "theme": "hanzi"}),
-        ("英文翻牌 4×5", {"cols": 5, "rows": 4, "theme": "en"}),
-        ("超级记忆翻牌", {"cols": 6, "rows": 4, "theme": "emoji"}),
+        ("水果翻牌", {"theme": "fruit"}), ("动物翻牌", {"theme": "animal"}),
+        ("表情翻牌", {"theme": "emoji"}), ("颜色翻牌", {"theme": "color"}),
+        ("数字翻牌", {"theme": "number"}), ("形状翻牌", {"theme": "shape"}),
+        ("车辆翻牌", {"theme": "vehicle"}), ("字母翻牌", {"theme": "alpha"}),
+        ("花朵翻牌", {"theme": "flower"}), ("海洋翻牌", {"theme": "ocean"}),
+        ("食物翻牌", {"theme": "food"}), ("太空翻牌", {"theme": "space"}),
+        ("恐龙翻牌", {"theme": "dino"}), ("音符翻牌", {"theme": "music"}),
+        ("运动翻牌", {"theme": "sport"}), ("职业翻牌", {"theme": "job"}),
+        ("天气翻牌", {"theme": "weather"}), ("汉字翻牌", {"theme": "hanzi"}),
+        ("英文翻牌", {"theme": "en"}), ("超级记忆翻牌", {"theme": "emoji"}),
     ]),
     ("k-jigsaw", "kids-play", "🧩", "儿童拼图屋", "滑动或交换图块，把漂亮的图案拼回原样。", "点击两个图块交换，或点空位滑动", [
-        ("苹果拼图 2×2", {"n": 2, "theme": "🍎"}), ("小猫拼图 2×2", {"n": 2, "theme": "🐱"}),
-        ("彩虹拼图 3×3", {"n": 3, "theme": "🌈"}), ("火箭拼图 3×3", {"n": 3, "theme": "🚀"}),
-        ("花园拼图 3×3", {"n": 3, "theme": "🌷"}), ("恐龙拼图 3×3", {"n": 3, "theme": "🦖"}),
-        ("海洋拼图 3×3", {"n": 3, "theme": "🐳"}), ("蛋糕拼图 3×3", {"n": 3, "theme": "🎂"}),
-        ("城堡拼图 3×3", {"n": 3, "theme": "🏰"}), ("汽车拼图 3×3", {"n": 3, "theme": "🚗"}),
-        ("太阳拼图 3×3", {"n": 3, "theme": "☀️"}), ("气球拼图 3×3", {"n": 3, "theme": "🎈"}),
-        ("数字拼图 3×3", {"n": 3, "theme": "🔢"}), ("字母拼图 3×3", {"n": 3, "theme": "🔤"}),
-        ("水果拼图 4×4", {"n": 4, "theme": "🍓"}), ("动物拼图 4×4", {"n": 4, "theme": "🐼"}),
-        ("太空拼图 4×4", {"n": 4, "theme": "🪐"}), ("森林拼图 4×4", {"n": 4, "theme": "🌲"}),
-        ("音乐拼图 4×4", {"n": 4, "theme": "🎵"}), ("终极拼图 4×4", {"n": 4, "theme": "🌟"}),
+        ("苹果拼图", {"theme": "🍎"}), ("小猫拼图", {"theme": "🐱"}),
+        ("彩虹拼图", {"theme": "🌈"}), ("火箭拼图", {"theme": "🚀"}),
+        ("花园拼图", {"theme": "🌷"}), ("恐龙拼图", {"theme": "🦖"}),
+        ("海洋拼图", {"theme": "🐳"}), ("蛋糕拼图", {"theme": "🎂"}),
+        ("城堡拼图", {"theme": "🏰"}), ("汽车拼图", {"theme": "🚗"}),
+        ("太阳拼图", {"theme": "☀️"}), ("气球拼图", {"theme": "🎈"}),
+        ("数字拼图", {"theme": "🔢"}), ("字母拼图", {"theme": "🔤"}),
+        ("水果拼图", {"theme": "🍓"}), ("动物拼图", {"theme": "🐼"}),
+        ("太空拼图", {"theme": "🪐"}), ("森林拼图", {"theme": "🌲"}),
+        ("音乐拼图", {"theme": "🎵"}), ("终极拼图", {"theme": "🌟"}),
     ]),
     ("k-maze", "kids-play", "🧭", "儿童迷宫探险", "帮小主角穿过迷宫，收集星星到达终点。", "方向键 / WASD 移动", [
-        ("小兔找萝卜 7×5", {"cols": 7, "rows": 5, "hero": "🐰", "goal": "🥕"}),
-        ("小猫找鱼 9×7", {"cols": 9, "rows": 7, "hero": "🐱", "goal": "🐟"}),
-        ("小熊找蜜 9×7", {"cols": 9, "rows": 7, "hero": "🐻", "goal": "🍯"}),
-        ("小狗找骨 11×7", {"cols": 11, "rows": 7, "hero": "🐶", "goal": "🦴"}),
-        ("宇航员登月", {"cols": 11, "rows": 9, "hero": "👨‍🚀", "goal": "🌙"}),
-        ("海底寻宝", {"cols": 11, "rows": 9, "hero": "🐠", "goal": "💎"}),
-        ("骑士找城堡", {"cols": 13, "rows": 9, "hero": "🧑‍🚀", "goal": "🏰"}),
-        ("蜜蜂采花", {"cols": 9, "rows": 7, "hero": "🐝", "goal": "🌸"}),
-        ("火车进站", {"cols": 13, "rows": 9, "hero": "🚂", "goal": "🚉"}),
-        ("小鸭找妈妈", {"cols": 9, "rows": 7, "hero": "🐥", "goal": "🐤"}),
-        ("寻星之旅", {"cols": 11, "rows": 9, "hero": "⭐", "goal": "🌈"}),
-        ("水果迷宫", {"cols": 11, "rows": 9, "hero": "🍎", "goal": "🍍"}),
-        ("糖果迷宫", {"cols": 13, "rows": 9, "hero": "🍬", "goal": "🎂"}),
-        ("恐龙迷宫", {"cols": 13, "rows": 9, "hero": "🦕", "goal": "🥚"}),
-        ("圣诞送礼", {"cols": 11, "rows": 9, "hero": "🎅", "goal": "🎁"}),
-        ("沙滩寻贝", {"cols": 11, "rows": 9, "hero": "🐢", "goal": "🐚"}),
-        ("森林探险", {"cols": 13, "rows": 11, "hero": "🦊", "goal": "🍇"}),
-        ("云端飞行", {"cols": 13, "rows": 11, "hero": "✈️", "goal": "☁️"}),
-        ("冰雪城堡", {"cols": 13, "rows": 11, "hero": "⛄", "goal": "🏰"}),
-        ("超级大迷宫", {"cols": 15, "rows": 11, "hero": "🦁", "goal": "👑"}),
+        ("小兔找萝卜", {"hero": "🐰", "goal": "🥕"}),
+        ("小猫找鱼", {"hero": "🐱", "goal": "🐟"}),
+        ("小熊找蜜", {"hero": "🐻", "goal": "🍯"}),
+        ("小狗找骨", {"hero": "🐶", "goal": "🦴"}),
+        ("宇航员登月", {"hero": "👨‍🚀", "goal": "🌙"}),
+        ("海底寻宝", {"hero": "🐠", "goal": "💎"}),
+        ("骑士找城堡", {"hero": "🧑‍🚀", "goal": "🏰"}),
+        ("蜜蜂采花", {"hero": "🐝", "goal": "🌸"}),
+        ("火车进站", {"hero": "🚂", "goal": "🚉"}),
+        ("小鸭找妈妈", {"hero": "🐥", "goal": "🐤"}),
+        ("寻星之旅", {"hero": "⭐", "goal": "🌈"}),
+        ("水果迷宫", {"hero": "🍎", "goal": "🍍"}),
+        ("糖果迷宫", {"hero": "🍬", "goal": "🎂"}),
+        ("恐龙迷宫", {"hero": "🦕", "goal": "🥚"}),
+        ("圣诞送礼", {"hero": "🎅", "goal": "🎁"}),
+        ("沙滩寻贝", {"hero": "🐢", "goal": "🐚"}),
+        ("森林探险", {"hero": "🦊", "goal": "🍇"}),
+        ("云端飞行", {"hero": "✈️", "goal": "☁️"}),
+        ("冰雪城堡", {"hero": "⛄", "goal": "🏰"}),
+        ("超级大迷宫", {"hero": "🦁", "goal": "👑"}),
     ]),
     ("k-paint-trace", "kids-play", "🖍️", "涂色与描摹", "选颜色给图案涂色，或沿着虚线把图形描完整。", "选颜色后点击区域涂色 / 按住拖动描线", [
         ("涂色·太阳", {"mode": "paint", "shape": "sun"}), ("涂色·花朵", {"mode": "paint", "shape": "flower"}),
@@ -598,17 +615,31 @@ def build():
                 f"{cd}：{extra}。{controls}", controls, cfg, CAT_DIFF[cat])
 
     for engine, cat, icon, base_name, desc, controls, topics in KIDS:
-        cd, ci = CATS[cat]
+        order = KID_TOPIC_ORDER.get(engine)
+        if order:
+            topics = [topics[i] for i in order]
+        overrides = KID_STAGE_OVERRIDES.get(engine, {})
         idx = 0
-        for ti, (topic_name, tcfg) in enumerate(topics):
-            # 每个主题覆盖 2 种玩法规则，20 主题 × 2 模式 = 40 款/引擎
-            modes = [KID_MODES[0], KID_MODES[1]] if ti % 2 == 0 else [KID_MODES[2], KID_MODES[3]]
-            for mode_name, mcfg, mdesc in modes:
-                idx += 1
-                cfg = dict(tcfg)
-                cfg.update(mcfg)
-                add(f"k-{engine}-{idx:03d}", f"{topic_name}·{mode_name}", engine, cat, icon,
-                    f"儿童专区：{topic_name}，{mdesc}。{desc}", controls, cfg, CAT_DIFF[cat])
+        # 16 学段 × 每个学段 5 个主题 × 5 种玩法 = 400 款/引擎
+        for si, (stage_name, grade) in enumerate(KID_STAGES):
+            for topic_name, tcfg in topics[si:si + 5]:
+                for mode_name, base_mcfg, mdesc in KID_MODES:
+                    idx += 1
+                    cfg = dict(tcfg)
+                    cfg.update(base_mcfg)
+                    cfg["grade"] = grade
+                    cfg["stage"] = si
+                    cfg["target"] = min(20, base_mcfg.get("target", 8) + grade)
+                    if "max" in overrides:
+                        cfg["max"] = overrides["max"][si]
+                    if "grid" in overrides:
+                        cfg["cols"], cfg["rows"] = overrides["grid"][si]
+                    if "n" in overrides:
+                        cfg["n"] = overrides["n"][si]
+                    add(f"k-{engine}-{idx:03d}", f"{stage_name}·{topic_name}·{mode_name}",
+                        engine, cat, icon,
+                        f"儿童专区：{stage_name}，{topic_name}，{mdesc}。{desc}",
+                        controls, cfg, CAT_DIFF[cat])
 
     from generate_edu_catalog import build_edu, merge_duplicates
     games, merged = merge_duplicates(build_edu(games))

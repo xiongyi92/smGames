@@ -1,4 +1,4 @@
-/* 平台主程序：17860 款游戏大厅、动态引擎注册、成绩与收藏持久化 */
+/* 平台主程序：25060 款游戏大厅、动态引擎注册、成绩与收藏持久化 */
 (function () {
   const $ = (id) => document.getElementById(id);
   const CLASSIC = ['action', 'puzzle', 'memory', 'reflex', 'strategy', 'casual'];
@@ -21,7 +21,7 @@
   const GROUPS = [
     { id: 'all', name: '全部游戏', icon: '🎮', cats: null },
     { id: 'edu', name: '学科乐园 16800', icon: '🔬', cats: EDU },
-    { id: 'kids', name: '儿童专区 800', icon: '🧸', cats: KIDS },
+    { id: 'kids', name: '儿童专区 8000', icon: '🧸', cats: KIDS },
     { id: 'classic', name: '经典 60', icon: '✨', cats: CLASSIC },
     { id: 'advance', name: '进阶 200', icon: '🔥', cats: ADVANCE },
     { id: 'favorites', name: '我的收藏', icon: '❤️', cats: null },
@@ -145,15 +145,15 @@
       $('heroEduBtn').textContent = '🎲 随机玩一款学科游戏';
       $('heroKidsBtn').textContent = '🧸 去儿童专区';
     } else if (kids) {
-      $('heroBadge').textContent = '🧸 儿童专区 800 款 · 数学 / 语文 / 英语 / 认知 / 乐园';
+      $('heroBadge').textContent = '🧸 儿童专区 8000 款 · 幼儿园到六年级 · 数学 / 语文 / 英语 / 认知 / 乐园';
       $('heroTitle').innerHTML = '边玩边学，<span>答对就有彩带烟花</span>';
-      $('heroDesc').textContent = '专为孩子设计的启蒙小游戏：看图数数、拼音识字、单词拼写、颜色形状与涂色迷宫；三档难度循序渐进，吉祥物小黄鸡陪着一起闯关，答对还有彩带、星光与连击徽章，语音小老师会读规则、念题目、夸宝贝！';
+      $('heroDesc').textContent = '专为孩子设计的 8000 款启蒙小游戏：从幼儿园小班到六年级下共 16 个学段，看图数数、拼音识字、单词拼写、颜色形状、翻牌拼图、涂色迷宫；数学数字范围随年级逐步放大，三档难度循序渐进，吉祥物小黄鸡陪着一起闯关，答对还有彩带、星光与连击徽章，语音小老师会读规则、念题目、夸宝贝！';
       $('heroEduBtn').textContent = '🔬 去学科乐园';
       $('heroKidsBtn').textContent = '🎲 随机玩一款儿童游戏';
     } else {
-      $('heroBadge').textContent = '🎈 17860 款免安装游戏 · 16800 学科乐园 + 800 儿童专区 + 260 经典进阶';
+      $('heroBadge').textContent = '🎈 25060 款免安装游戏 · 16800 学科乐园 + 8000 儿童专区 + 260 经典进阶';
       $('heroTitle').innerHTML = '打开就开玩，<span>边玩边学更有趣</span>';
-      $('heroDesc').textContent = '物理实验、化学魔法、生物探秘、语文识字、数学思维、美术创作、科学探索，还有动作街机与儿童启蒙，共 17860 款零安装即开即玩；支持三档难度、开局详细规则、语音朗读引导、答对彩带庆祝，成绩与「最近玩过」自动保存。';
+      $('heroDesc').textContent = '物理实验、化学魔法、生物探秘、语文识字、数学思维、美术创作、科学探索，还有动作街机与幼儿园到六年级的儿童启蒙，共 25060 款零安装即开即玩；支持三档难度、开局详细规则、语音朗读引导、答对彩带庆祝，成绩与「最近玩过」自动保存。';
       $('heroEduBtn').textContent = '🔬 去学科乐园';
       $('heroKidsBtn').textContent = '🧸 去儿童专区';
     }

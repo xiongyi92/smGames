@@ -174,7 +174,7 @@ def install(target: Path, desktop: bool, start_menu: bool, auto_launch: bool,
         desk = shell_folder("Desktop")
         if desk:
             lnk = desk / SHORTCUT_NAME
-            if make_shortcut(lnk, python, args, target, icon, f"{APP_NAME} - 17860 款小游戏乐园"):
+            if make_shortcut(lnk, python, args, target, icon, f"{APP_NAME} - 25060 款小游戏乐园"):
                 created.append(lnk)
                 print(f"  [√] 桌面快捷方式：{lnk}")
             else:
@@ -186,7 +186,7 @@ def install(target: Path, desktop: bool, start_menu: bool, auto_launch: bool,
         programs = shell_folder("Programs")
         if programs:
             lnk = programs / SHORTCUT_NAME
-            if make_shortcut(lnk, python, args, target, icon, f"{APP_NAME} - 17860 款小游戏乐园"):
+            if make_shortcut(lnk, python, args, target, icon, f"{APP_NAME} - 25060 款小游戏乐园"):
                 created.append(lnk)
                 print(f"  [√] 开始菜单快捷方式：{lnk}")
             else:

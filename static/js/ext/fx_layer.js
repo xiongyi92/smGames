@@ -1,4 +1,4 @@
-/* 全平台童趣视觉特效层：一次性挂接到 SM.Game，覆盖全部 17860 款游戏 */
+/* 全平台童趣视觉特效层：一次性挂接到 SM.Game，覆盖全部 25060 款游戏 */
 (function () {
   const SM = window.SM;
   if (!SM) return;

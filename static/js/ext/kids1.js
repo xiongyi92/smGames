@@ -41,7 +41,7 @@
   /* k-math-choice: 20 类数学选择题 */
   E['k-math-choice'] = (g, c) => {
     let st, q;
-    function ask() { q = K.mathQuestion(c.topic || 'add10'); if (!q.choices) q.choices = K.numChoices(q.a); }
+    function ask() { q = K.mathQuestion(c.topic || 'add10', Math.random, c.grade || 0); if (!q.choices) q.choices = K.numChoices(q.a); }
     g.setup = () => { st = kidState(g, c); g.setScore(0); ask(); g.hint('看题目，点出正确的答案吧！'); };
     g.onPointerDown = (x, y) => { if (st.end) return; const i = optionHit(x, y, q.choices); if (i >= 0) { kidStep(g, c, st, String(q.choices[i]) === String(q.a)); if (!st.end) ask(); } };
     g.update = () => kidTimer(g, c, st);
@@ -56,12 +56,12 @@
   /* k-math-input: 屏幕数字键盘作答 */
   E['k-math-input'] = (g, c) => {
     let st, q, input = '';
-    function ask() { q = K.mathQuestion(c.topic || 'add10'); input = ''; }
+    function ask() { q = K.mathQuestion(c.topic || 'add10', Math.random, c.grade || 0); input = ''; }
     function submit() { if (st.end) return; kidStep(g, c, st, input === String(q.a)); if (!st.end) ask(); }
     g.setup = () => { st = kidState(g, c); g.setScore(0); ask(); g.hint('用数字键盘输入答案，按 ✓ 提交'); };
     g.onKeyDown = (k) => {
       if (st.end) return;
-      if (/^[0-9]$/.test(k) && input.length < 4) input += k;
+      if (/^[0-9]$/.test(k) && input.length < 5) input += k;
       if (k === 'back') input = input.slice(0, -1);
       if (k === 'enter') submit();
     };
@@ -69,7 +69,7 @@
       if (st.end) return;
       for (let n = 0; n <= 9; n++) {
         const x0 = 110 + (n % 5) * 86, y0 = 265 + Math.floor(n / 5) * 76;
-        if (rectHit(x, y, { x: x0, y: y0, w: 76, h: 64 })) { if (input.length < 4) input += String(n); g.beep(520, 0.04); return; }
+        if (rectHit(x, y, { x: x0, y: y0, w: 76, h: 64 })) { if (input.length < 5) input += String(n); g.beep(520, 0.04); return; }
       }
       if (rectHit(x, y, { x: 110, y: 417, w: 162, h: 44 })) input = input.slice(0, -1);
       if (rectHit(x, y, { x: 292, y: 417, w: 236, h: 44 })) submit();
@@ -93,15 +93,28 @@
     let st, q;
     function ask() {
       const op = c.op || '+';
-      if (op === 'count' || op === 'more' || op === 'share' || op === 'mix') {
-        const a = randInt(2, 10), b = randInt(2, 10);
-        if (op === 'more') { const ansTxt = a > b ? `左边 ${a} 个` : b > a ? `右边 ${b} 个` : '一样多'; q = { icon: ICON, a, b, ans: ansTxt, label: '哪边更多？', choices: [`左边 ${a} 个`, `右边 ${b} 个`, '一样多'] }; }
-        else if (op === 'share') { const total = a + b; q = { icon: ICON, a: total, b: 0, ans: Math.round(total / 2), label: `${total} 个分成 2 份，每份几个？` }; }
-        else if (op === 'mix') { const pick = choice(['count', 'add', 'sub']); q = { icon: ICON, a, b, op: pick, label: pick === 'count' ? '数一数一共几个？' : pick === 'add' ? '一共有几个？' : '拿走右边的，剩几个？', ans: pick === 'count' || pick === 'add' ? a + b : Math.max(0, a - b) }; }
-        else q = { icon: ICON, a, b: 0, op: 'count', label: '数一数有几个？', ans: a };
+      const mx = Math.max(3, c.max || 10);
+      if (op === '×' || op === 'groups') {
+        const groups = randInt(2, Math.min(4, Math.max(2, Math.floor(mx / 2))));
+        const per = randInt(2, Math.min(5, Math.max(2, Math.floor(mx / groups))));
+        q = { icon: ICON, a: per, b: groups, op: '×', label: `每盒 ${per} 个，共 ${groups} 盒，一共几个？`, ans: per * groups };
+      } else if (op === '÷' || op === 'share') {
+        const per = randInt(2, Math.min(5, Math.max(2, Math.floor(mx / 2))));
+        const groups = randInt(2, Math.min(4, Math.max(2, Math.floor(mx / per))));
+        const total = per * groups;
+        q = { icon: ICON, a: total, b: groups, op: '÷', label: `${total} 个平均分成 ${groups} 份，每份几个？`, ans: per };
+      } else if (op === 'count' || op === 'more' || op === 'mix') {
+        const a = randInt(2, mx), b = randInt(2, mx);
+        if (op === 'more') {
+          const ansTxt = a > b ? `左边 ${a} 个` : b > a ? `右边 ${b} 个` : '一样多';
+          q = { icon: ICON, a, b, ans: ansTxt, label: '哪边更多？', choices: [`左边 ${a} 个`, `右边 ${b} 个`, '一样多'] };
+        } else if (op === 'mix') {
+          const pick = choice(['count', 'add', 'sub']);
+          q = { icon: ICON, a, b, op: pick === 'sub' ? '-' : pick, label: pick === 'count' ? '数一数一共几个？' : pick === 'add' ? '一共有几个？' : '拿走右边的，剩几个？', ans: pick === 'add' ? a + b : pick === 'sub' ? Math.max(0, a - b) : a };
+        } else q = { icon: ICON, a, b: 0, op: 'count', label: '数一数有几个？', ans: a };
       } else {
-        const a = randInt(1, 9), b = randInt(1, op === '+' ? 9 : a);
-        q = { icon: ICON, a, b, op, label: op === '+' ? '两组加起来一共几个？' : '拿走一小组，还剩几个？', ans: op === '+' ? a + b : a - b };
+        const a = randInt(1, mx), b = randInt(1, op === '+' ? Math.max(1, mx - a) : a);
+        q = { icon: ICON, a, b, op: op === '+' ? '+' : '-', label: op === '+' ? '两组加起来一共几个？' : '拿走一小组，还剩几个？', ans: op === '+' ? a + b : a - b };
       }
       if (!q.choices) q.choices = K.numChoices(q.ans, 4);
       q.choices = q.choices.map(String);
@@ -113,10 +126,34 @@
       K.kidBg(ctx, 3); K.kidTitle(ctx, '看图学数学', `答对 ${st.correct}   ♥ ${st.lives}`);
       centerText(ctx, q.label, 70, 18, '#2b3f6b');
       K.kidCard(ctx, 40, 95, W - 80, 135, '#ffffff');
-      const draw = (count, x0, y0) => { for (let i = 0; i < count; i++) text(ctx, q.icon, x0 + (i % 8) * 62, y0 + Math.floor(i / 8) * 48, 36); };
-      if (q.op === '+' || q.op === 'sub' || q.op === 'groups') { draw(q.a, 80, 135); text(ctx, q.op === '+' ? '+' : '−', 320, 160, 30, '#ff6b6b', 'center', '800'); draw(q.b, 370, 135); }
-      else if (q.op === 'more') { draw(q.a, 60, 130); text(ctx, 'vs', 320, 160, 26, '#ff6b6b', 'center', '800'); draw(q.b, 370, 130); }
-      else draw(q.a, 90, 135);
+      // 按数量自适应分组网格，保证 12 个图案也不会互相重叠
+      const grid = (count, cx, y0, maxW = 240) => {
+        const cols = count <= 3 ? Math.max(1, count) : count <= 6 ? 3 : 4;
+        const rows = Math.ceil(count / cols);
+        const size = count <= 6 ? 32 : 28;
+        const gapX = Math.min(48, maxW / cols);
+        const gapY = rows > 2 ? 34 : 40;
+        const x0 = cx - ((cols - 1) * gapX + size) / 2;
+        for (let i = 0; i < count; i++) text(ctx, q.icon, x0 + (i % cols) * gapX, y0 + Math.floor(i / cols) * gapY, size);
+      };
+      const groupBoxes = (groups, per, bg, border) => {
+        const gw = (W - 100) / groups, rows = Math.ceil(per / 3);
+        const y0 = 166 - (rows - 1) * 17;
+        for (let gi = 0; gi < groups; gi++) {
+          const gx = 50 + gi * gw;
+          fillRound(ctx, gx + 4, 118, gw - 8, 96, 10, bg, border, 1.5);
+          for (let i = 0; i < per; i++) text(ctx, q.icon, gx + gw / 2 - ((Math.min(per, 3) - 1) * 34 + 26) / 2 + (i % 3) * 34, y0 + Math.floor(i / 3) * 34, 26);
+        }
+      };
+      if (q.op === '×') {
+        groupBoxes(q.b, q.a, '#f8fbff', '#dbe7ff');
+      } else if (q.op === '÷') {
+        groupBoxes(q.b, q.a / q.b, '#fffdf5', '#ffd43b');
+      } else if (q.op === '+' || q.op === '-') {
+        grid(q.a, 180, 145); text(ctx, q.op === '+' ? '+' : '−', 320, 160, 30, '#ff6b6b', 'center', '800'); grid(q.b, 460, 145);
+      } else if (q.op === 'more') {
+        grid(q.a, 180, 145); text(ctx, 'vs', 320, 160, 26, '#ff6b6b', 'center', '800'); grid(q.b, 460, 145);
+      } else grid(q.a, 320, 145, 480);
       optionCards(ctx, q.choices, 255);
       K.progress(ctx, st.correct, c.target || 8, '#ffa94d');
     };

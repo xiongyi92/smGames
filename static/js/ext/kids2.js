@@ -192,13 +192,15 @@
     let st, q;
     function ask() {
       const n = randInt(1, max);
-      q = { n, opts: optsOf(n, Array.from({ length: Math.min(max, 12) }, (_, i) => i + 1), 4) };
+      q = { n, opts: optsOf(n, Array.from({ length: Math.max(4, Math.min(max, 30)) }, (_, i) => i + 1), 4) };
     }
     g.setup = () => { st = state(g, c); g.setScore(0); ask(); };
     g.onPointerDown = (x, y) => { if (st.end) return; for (let i = 0; i < 4; i++) if (rectHit(x, y, { x: 70 + i * 130, y: 320, w: 110, h: 76 })) { step(g, c, st, q.opts[i] === q.n); if (!st.end) ask(); return; } };
     g.update = () => tick(g, c, st);
     g.render = (ctx) => { K.kidBg(ctx); K.kidTitle(ctx, '数一数', `答对 ${st.correct}   ♥ ${st.lives}`); centerText(ctx, '一共有几个？点出正确数字', 70, 20, '#2b3f6b'); K.kidCard(ctx, 40, 95, W - 80, 190, '#ffffff');
-      for (let i = 0; i < q.n; i++) text(ctx, item, 95 + (i % 8) * 64, 145 + Math.floor(i / 8) * 66, 40);
+      const cols = q.n > 16 ? 10 : 8, size = q.n > 16 ? 30 : 40;
+      const gapX = q.n > 16 ? 50 : 64, gapY = q.n > 16 ? 46 : 66, startX = q.n > 16 ? 70 : 95;
+      for (let i = 0; i < q.n; i++) text(ctx, item, startX + (i % cols) * gapX, 140 + Math.floor(i / cols) * gapY, size);
       q.opts.forEach((v, i) => K.kidButton(ctx, 70 + i * 130, 320, 110, 76, String(v), K.BRIGHT[i % K.BRIGHT.length], 30));
       K.progress(ctx, st.correct, c.target || 8, '#ffd43b'); };
   };
@@ -244,8 +246,9 @@
     let st, q;
     function ask() {
       const attr = c.attr || 'size';
+      const mx = Math.max(10, c.max || 50);
       let a, b, label, mode;
-      if (attr === 'num' || attr === 'price' || attr === 'age' || attr === 'max' || attr === 'min') { a = randInt(1, 50); b = randInt(1, 50); while (a === b) b = randInt(1, 50); mode = 'num'; label = attr === 'price' ? '哪个价格更高？' : attr === 'age' ? '谁年龄更大？' : (attr === 'min' ? '哪个数字更小？' : '哪个数字更大？'); }
+      if (attr === 'num' || attr === 'price' || attr === 'age' || attr === 'max' || attr === 'min') { a = randInt(1, mx); b = randInt(1, mx); while (a === b) b = randInt(1, mx); mode = 'num'; label = attr === 'price' ? '哪个价格更高？' : attr === 'age' ? '谁年龄更大？' : (attr === 'min' ? '哪个数字更小？' : '哪个数字更大？'); }
       else if (attr === 'count') { a = randInt(2, 9); b = randInt(2, 9); while (a === b) b = randInt(2, 9); mode = 'count'; label = '哪边数量更多？'; }
       else if (attr === 'length' || attr === 'height' || attr === 'longest') { a = randInt(60, 180); b = randInt(60, 180); while (Math.abs(a - b) < 20) b = randInt(60, 180); mode = 'bar'; label = attr === 'height' ? '哪边更高？' : '哪边更长？'; }
       else { a = randInt(20, 90); b = randInt(20, 90); while (Math.abs(a - b) < 15) b = randInt(20, 90); mode = 'circle'; label = attr === 'weight' ? '哪个更重？' : '哪个更大？'; }
@@ -260,7 +263,7 @@
       [0, 1].forEach(side => {
         const x = 50 + side * 290, val = side ? q.b : q.a, color = K.BRIGHT[(side * 2 + 1) % K.BRIGHT.length];
         K.kidCard(ctx, x, 145, 250, 220, '#ffffff');
-        if (q.mode === 'num') centerText(ctx, String(val), 255, 60, color);
+        if (q.mode === 'num') { const txt = String(val); centerText(ctx, txt, 255, txt.length > 5 ? 32 : txt.length > 4 ? 40 : txt.length > 3 ? 50 : 60, color); }
         else if (q.mode === 'count') { for (let i = 0; i < val; i++) text(ctx, '🍓', x + 40 + (i % 4) * 52, 190 + Math.floor(i / 4) * 55, 32); }
         else if (q.mode === 'bar') fillRound(ctx, x + 125 - 35, 350 - val * 1.1, 70, val * 1.1, 10, color);
         else { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x + 125, 255, val * .95, 0, 7); ctx.fill(); }

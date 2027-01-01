@@ -295,44 +295,159 @@
   const SHAPES = ['圆形', '正方形', '三角形', '长方形', '星形', '心形', '菱形', '椭圆'];
   const SHAPE_ICON = ['⭕', '🟦', '🔺', '▭', '⭐', '❤️', '🔷', '🟠'];
 
-  // 生成数学题：返回 {q, a, choices?}
-  function mathQuestion(topic, rnd = Math.random) {
+  // 生成数学题：返回 {q, a, choices?}；grade 0~6 控制数字范围，默认 1
+  function mathQuestion(topic, rnd = Math.random, grade = 1) {
+    const g = Math.max(0, Math.min(6, grade | 0));
     const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+    const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+    const cap = [10, 20, 50, 100, 500, 1000, 10000][g];
+    const addCap = topic === 'add5' ? (g <= 1 ? 5 : cap)
+      : topic === 'add10' ? (g <= 1 ? 10 : cap)
+        : topic === 'add20' ? (g <= 1 ? 20 : cap) : cap;
     let q, a;
     switch (topic) {
-      case 'add5': case 'add10': { const m = topic === 'add5' ? 5 : 10, x = ri(1, m), y = ri(1, m - x || 1); q = `${x} + ${y} = ?`; a = x + y; break; }
-      case 'sub5': case 'sub10': { const m = topic === 'sub5' ? 5 : 10, x = ri(2, m), y = ri(1, x); q = `${x} − ${y} = ?`; a = x - y; break; }
-      case 'add20': { const x = ri(6, 14), y = ri(6, 9); q = `${x} + ${y} = ?`; a = x + y; break; }
-      case 'sub20': { const x = ri(11, 20), y = ri(3, 9); q = `${x} − ${y} = ?`; a = x - y; break; }
-      case 'add100': { const x = ri(1, 8) * 10, y = ri(1, 9 - x / 10 || 1) * 10; q = `${x} + ${y} = ?`; a = x + y; break; }
-      case 'mul25': { const x = ri(2, 5), y = ri(2, 9); q = `${x} × ${y} = ?`; a = x * y; break; }
-      case 'mul69': { const x = ri(6, 9), y = ri(2, 9); q = `${x} × ${y} = ?`; a = x * y; break; }
-      case 'div': { const y = ri(2, 9), a0 = ri(2, 9); q = `${y * a0} ÷ ${y} = ?`; a = a0; break; }
-      case 'compare': { const x = ri(1, 99), y = ri(1, 99); q = `${x} ○ ${y}，应填？`; a = ['<', '>', '='][Math.sign(x - y) + 1]; return { q, a, choices: ['<', '>', '='] }; }
-      case 'make10': { const x = ri(1, 9); q = `${x} + ? = 10`; a = 10 - x; break; }
-      case 'pattern': { const d = ri(2, 5), s = ri(1, 12); q = `${s}, ${s + d}, ${s + 2 * d}, ${s + 3 * d}, ?`; a = s + 4 * d; break; }
-      case 'clock': { const h = ri(1, 12), m = choice([0, 30]); q = m ? `时钟指向 ${h}:30，是几点半？` : `时针指向 ${h}，分针指向 12，是几点？`; a = m ? `${h}点半` : `${h}点`; return { q, a, choices: shuffle([`${h}点`, `${h}点半`, `${(h % 12) + 1}点`, `${(h % 12) + 1}点半`]) }; }
-      case 'money': { const x = ri(1, 9), y = ri(1, 9); q = `一支铅笔 ${x} 元，一块橡皮 ${y} 元，一共几元？`; a = x + y; break; }
-      case 'parity': { const x = ri(1, 50); q = `${x} 是？`; a = x % 2 ? '单数' : '双数'; return { q, a, choices: ['单数', '双数'] }; }
-      case 'split': { const s = ri(5, 15), x = ri(1, s - 1); q = `${s} 可以分成 ${x} 和几？`; a = s - x; break; }
-      case 'addblank': { const x = ri(1, 15), a0 = ri(1, 15); q = `${x} + ? = ${x + a0}`; a = a0; break; }
-      case 'subblank': { const x = ri(5, 20), a0 = ri(1, x); q = `${x} − ? = ${x - a0}`; a = a0; break; }
-      case 'chain': { const x = ri(2, 9), y = ri(2, 9), z = ri(1, 8); q = `${x} + ${y} − ${z} = ?`; a = x + y - z; break; }
-      case 'double': { const x = ri(2, 9); q = `${x} 的 2 倍是多少？`; a = x * 2; break; }
-      case 'square': { const x = ri(2, 9); q = `${x} × ${x} = ?`; a = x * x; break; }
-      case 'mix': { return mathQuestion(choice(['add10', 'sub10', 'add20', 'mul25', 'make10']), rnd); }
-      case 'neighbor': { const x = ri(2, 48); q = `${x} 后面的一个数是几？`; a = x + 1; break; }
-      case 'sequence': { const s = ri(1, 20); q = `${s}, ${s + 1}, ${s + 2}, ?`; a = s + 3; break; }
-      case 'more': { const x = ri(3, 20), y = ri(3, 20); q = `${x} 和 ${y} 中较大的数是？`; a = Math.max(x, y); break; }
-      case 'unit': { const x = ri(1, 9); q = `${x} 米 = 多少分米？`; a = x * 10; break; }
-      case 'inverse': { const x = ri(4, 15), y = ri(2, 9); q = `? − ${y} = ${x}`; a = x + y; break; }
-      case 'countdown': { const x = ri(5, 20); q = `从 ${x} 倒数 3 个数是？`; a = x - 3; break; }
-      case 'next': { const x = choice([2, 4, 5, 10]); const s = ri(1, 8) * x; q = `${s}, ${s + x}, ?（每次加 ${x}）`; a = s + 2 * x; break; }
-      case 'odd': { const x = ri(1, 9) * 2 - 1; q = `比 ${x} 大的下一个单数是？`; a = x + 2; break; }
-      case 'even': { const x = ri(1, 9) * 2; q = `比 ${x} 大的下一个双数是？`; a = x + 2; break; }
-      case 'big': { const x = ri(1, 8) * 10; q = `${x} + 30 = ?`; a = x + 30; break; }
-      case 'frog': { const x = ri(2, 10), y = ri(2, 8); q = `青蛙从 ${x} 跳 3 格再跳 ${y} 格，到几？`; a = x + 3 + y; break; }
-      default: { const x = ri(2, 12), y = ri(2, 9); q = `${x} + ${y} = ?`; a = x + y; }
+      case 'add5': case 'add10': case 'add20': {
+        const m = addCap, x = ri(1, Math.max(2, m - 1)), y = ri(1, Math.max(1, m - x));
+        q = `${x} + ${y} = ?`; a = x + y; break;
+      }
+      case 'sub5': case 'sub10': case 'sub20': {
+        const m = topic === 'sub5' ? (g <= 1 ? 5 : cap)
+          : topic === 'sub10' ? (g <= 1 ? 10 : cap) : (g <= 1 ? 20 : cap);
+        const x = ri(2, m), y = ri(1, x); q = `${x} − ${y} = ?`; a = x - y; break;
+      }
+      case 'add100': {
+        const step = g <= 2 ? 10 : g <= 4 ? 100 : 1000;
+        const n = Math.max(2, Math.floor(cap / step));
+        const x = ri(1, n) * step, y = ri(1, n) * step;
+        q = `${x} + ${y} = ?`; a = x + y; break;
+      }
+      case 'mul25': case 'mul69': {
+        let x, y;
+        if (g <= 2) { x = ri(2, topic === 'mul25' ? 5 : 9); y = ri(2, 9); }
+        else if (g === 3) { x = ri(2, 9); y = ri(2, 9); }
+        else if (g === 4) { x = ri(10, 99); y = ri(2, 9); }
+        else if (g === 5) { x = ri(10, 99); y = ri(10, 99); }
+        else { x = ri(100, 999); y = ri(10, 99); }
+        q = `${x} × ${y} = ?`; a = x * y; break;
+      }
+      case 'div': {
+        let y, a0;
+        if (g <= 2) { y = ri(2, 9); a0 = ri(2, 9); }
+        else if (g === 3) { y = ri(2, 9); a0 = ri(10, 99); }
+        else if (g === 4) { y = ri(10, 99); a0 = ri(2, 9); }
+        else if (g === 5) { y = ri(10, 99); a0 = ri(10, 99); }
+        else { y = ri(100, 999); a0 = ri(10, 99); }
+        q = `${y * a0} ÷ ${y} = ?`; a = a0; break;
+      }
+      case 'compare': {
+        const m = Math.max(10, cap * 10), x = ri(1, m), y = ri(1, m);
+        q = `${x} ○ ${y}，应填？`; a = ['<', '>', '='][Math.sign(x - y) + 1];
+        return { q, a, choices: ['<', '>', '='] };
+      }
+      case 'make10': {
+        const target = g <= 1 ? 10 : g <= 3 ? 100 : g <= 4 ? 1000 : 10000;
+        const x = ri(1, target - 1); q = `${x} + ? = ${target}`; a = target - x; break;
+      }
+      case 'pattern': {
+        const d = ri(2, g <= 2 ? 5 : 20), s = ri(1, g <= 2 ? 12 : 100);
+        q = `${s}, ${s + d}, ${s + 2 * d}, ${s + 3 * d}, ?`; a = s + 4 * d; break;
+      }
+      case 'clock': {
+        const h = ri(1, 12), m = g <= 1 ? pick([0, 30]) : pick([0, 15, 30, 45]);
+        q = m ? `时钟指向 ${h}:${String(m).padStart(2, '0')}，是几点几分？` : `时针指向 ${h}，分针指向 12，是几点？`;
+        a = m ? `${h}点${m}分` : `${h}点`;
+        return { q, a, choices: shuffle([`${h}点`, `${h}点15分`, `${h}点30分`, `${h}点45分`]) };
+      }
+      case 'money': {
+        if (g <= 1) { const x = ri(1, 9), y = ri(1, 9); q = `一支铅笔 ${x} 元，一块橡皮 ${y} 元，一共几元？`; a = x + y; }
+        else if (g === 2) { const x = ri(2, 20), y = ri(2, 20); q = `一本书 ${x} 元，一支笔 ${y} 元，一共几元？`; a = x + y; }
+        else { const x = ri(2, 50); q = `买 ${x} 元的文具，付 100 元，找回几元？`; a = 100 - x; }
+        break;
+      }
+      case 'parity': {
+        const x = ri(1, Math.max(20, cap * 2)); q = `${x} 是？`;
+        a = x % 2 ? '单数' : '双数'; return { q, a, choices: ['单数', '双数'] };
+      }
+      case 'split': {
+        const s = ri(5, g <= 1 ? 15 : cap), x = ri(1, s - 1);
+        q = `${s} 可以分成 ${x} 和几？`; a = s - x; break;
+      }
+      case 'addblank': {
+        const x = ri(1, cap), a0 = ri(1, cap);
+        q = `${x} + ? = ${x + a0}`; a = a0; break;
+      }
+      case 'subblank': {
+        const x = ri(2, cap), a0 = ri(1, x - 1);
+        q = `${x} − ? = ${x - a0}`; a = a0; break;
+      }
+      case 'chain': {
+        const m = g <= 1 ? 9 : cap, x = ri(2, m), y = ri(2, m), z = ri(1, Math.max(1, Math.min(m, x + y - 1)));
+        q = `${x} + ${y} − ${z} = ?`; a = x + y - z; break;
+      }
+      case 'double': {
+        const x = ri(2, g <= 1 ? 9 : cap), k = g <= 1 ? 2 : pick([2, 3, 4]);
+        q = `${x} 的 ${k} 倍是多少？`; a = x * k; break;
+      }
+      case 'square': {
+        const x = ri(2, g <= 1 ? 9 : g <= 3 ? 20 : 100);
+        q = `${x} × ${x} = ?`; a = x * x; break;
+      }
+      case 'mix': {
+        const pool = g <= 2 ? ['add10', 'sub10', 'add20', 'mul25', 'make10']
+          : ['add20', 'sub20', 'mul25', 'div', 'chain', 'pattern', 'addblank'];
+        return mathQuestion(pick(pool), rnd, g);
+      }
+      case 'neighbor': {
+        const x = ri(2, Math.max(10, cap)); q = `${x} 后面的一个数是几？`; a = x + 1; break;
+      }
+      case 'sequence': {
+        const step = g <= 2 ? 1 : pick([2, 3, 5, 10]), s = ri(1, Math.max(10, cap));
+        q = `${s}, ${s + step}, ${s + 2 * step}, ?`; a = s + 3 * step; break;
+      }
+      case 'more': {
+        const x = ri(3, Math.max(20, cap)), y = ri(3, Math.max(20, cap));
+        q = `${x} 和 ${y} 中较大的数是？`; a = Math.max(x, y); break;
+      }
+      case 'unit': {
+        const x = ri(1, g <= 2 ? 9 : 99);
+        if (g <= 2) { q = `${x} 米 = 多少分米？`; a = x * 10; }
+        else if (g <= 4) { q = `${x} 米 = 多少厘米？`; a = x * 100; }
+        else { q = `${x} 千克 = 多少克？`; a = x * 1000; }
+        break;
+      }
+      case 'inverse': {
+        const x = ri(4, cap), y = ri(2, cap);
+        q = `? − ${y} = ${x}`; a = x + y; break;
+      }
+      case 'countdown': {
+        const x = ri(5, Math.max(20, cap)); q = `从 ${x} 倒数 3 个数是？`; a = x - 3; break;
+      }
+      case 'next': {
+        const step = pick(g <= 2 ? [2, 4, 5, 10] : [2, 3, 4, 5, 6, 10, 25]);
+        const s = ri(1, g <= 2 ? 8 : 20) * step;
+        q = `${s}, ${s + step}, ?（每次加 ${step}）`; a = s + 2 * step; break;
+      }
+      case 'odd': {
+        const x = ri(1, g <= 2 ? 9 : Math.max(2, Math.floor(cap / 2))) * 2 - 1;
+        q = `比 ${x} 大的下一个单数是？`; a = x + 2; break;
+      }
+      case 'even': {
+        const x = ri(1, g <= 2 ? 9 : Math.max(2, Math.floor(cap / 2))) * 2;
+        q = `比 ${x} 大的下一个双数是？`; a = x + 2; break;
+      }
+      case 'big': {
+        const step = g <= 2 ? 10 : g <= 4 ? 100 : 1000;
+        const x = ri(1, Math.max(8, Math.floor(cap / step))) * step, y = step * 3;
+        q = `${x} + ${y} = ?`; a = x + y; break;
+      }
+      case 'frog': {
+        const x = ri(2, Math.max(10, cap)), y = ri(2, Math.max(8, cap));
+        q = `青蛙从 ${x} 跳 3 格再跳 ${y} 格，到几？`; a = x + 3 + y; break;
+      }
+      default: {
+        const x = ri(2, Math.max(12, cap)), y = ri(2, 9);
+        q = `${x} + ${y} = ?`; a = x + y;
+      }
     }
     return { q, a };
   }

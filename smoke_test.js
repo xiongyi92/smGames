@@ -1,4 +1,4 @@
-/* 全量无头冒烟测试：17860 款 × 三档难度 */
+/* 全量无头冒烟测试：25060 款 × 三档难度 */
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
