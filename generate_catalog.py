@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""生成完整游戏目录 games.json：基础 60 款 + 进阶 200 款 + 儿童 800 款 = 1060 款。
+"""生成完整游戏目录 games.json：基础 60 款 + 进阶 200 款 + 儿童 800 款 + 学科 16000 款 = 17060 款。
 
 基础目录来自 catalog_base.json；扩展游戏采用「引擎 + 规则/内容配置」架构，
 由 static/js/ext/*.js 中的共享引擎动态注册，保证每款游戏都可玩且规则/题目不同。
+学科部分由 generate_edu_catalog.build_edu 生成，并统一做重复条目合并。
 """
 
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 BASE = json.loads((ROOT / "catalog_base.json").read_text(encoding="utf-8"))
 
 CATS = {
@@ -606,12 +610,12 @@ def build():
                 add(f"k-{engine}-{idx:03d}", f"{topic_name}·{mode_name}", engine, cat, icon,
                     f"儿童专区：{topic_name}，{mdesc}。{desc}", controls, cfg, CAT_DIFF[cat])
 
-    from generate_edu_catalog import build_edu
-    games = build_edu(games)
+    from generate_edu_catalog import build_edu, merge_duplicates
+    games, merged = merge_duplicates(build_edu(games))
 
     out = ROOT / "games.json"
     out.write_text(json.dumps(games, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"生成完成：{len(games)} 款游戏 -> {out}")
+    print(f"生成完成：{len(games)} 款游戏（合并重复 {merged} 款）-> {out}")
     from collections import Counter
     print(Counter(g["category"] for g in games))
 

@@ -241,6 +241,23 @@ body.kids-hub .hero-features span {
 .result-score strong { font-size: 30px; color: var(--gold); display: block; margin-top: 2px; }
 .result-best { font-size: 13px; color: var(--green); margin: 8px 0 18px; min-height: 18px; }
 .result-actions { display: flex; gap: 10px; justify-content: center; }
+/* 通关自动下一关：倒数 5 秒 */
+.result-next {
+  margin: 4px 0 14px; padding: 10px 14px 12px; border-radius: 14px;
+  background: rgba(76, 201, 240, .1); border: 1px dashed rgba(76, 201, 240, .55);
+}
+.result-next[hidden] { display: none; }
+.next-count-row { display: flex; align-items: baseline; justify-content: center; gap: 7px; font-size: 13px; color: var(--dim); }
+.next-count-row strong { font-size: 28px; line-height: 1; color: var(--gold); font-weight: 900; }
+.next-name { margin-top: 5px; font-size: 12px; font-weight: 700; color: var(--accent); word-break: break-all; }
+.next-bar { height: 6px; margin: 9px 0 10px; border-radius: 99px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.next-bar i { display: block; height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width .95s linear; }
+.next-actions { display: flex; gap: 8px; justify-content: center; }
+.next-actions .btn-primary, .next-actions .btn-ghost { font-size: 13px; padding: 8px 15px; }
+body.kids-mode .result-next { background: rgba(255, 212, 59, .16); border-color: #ffd43b; }
+body.kids-mode .next-count-row { color: #5b7098; }
+body.kids-mode .next-count-row strong { color: #e8590c; }
+body.kids-mode .next-name { color: #1c7ed6; }
 .btn-primary, .btn-ghost {
   padding: 10px 20px; border-radius: 11px; font-size: 14px; font-weight: 700; cursor: pointer;
   border: 1px solid transparent; transition: transform .15s;
@@ -468,7 +485,7 @@ body.kids-hub .recent-head h3 { color: #2b3f6b; }
 body.kids-hub .recent-head span { color: #5d7198; }
 body.kids-hub .recent-card.is-kids { border-color: #ffd8a8; }
 
-/* ===== 学科乐园 8000：明亮实验室主题 ===== */
+/* ===== 学科乐园 16000：明亮实验室主题 ===== */
 body.edu-hub .glow-a { background: #4dabf7; opacity: .3; }
 body.edu-hub .glow-b { background: #38d9a9; opacity: .28; }
 body.edu-hub .hero {
@@ -510,6 +527,7 @@ body.edu-hub .recent-head span { color: #497066; }
 }
 .card[data-cat="edu-physics"] { background: linear-gradient(155deg, #e7f5ff, #d0ebff); }
 .card[data-cat="edu-chemistry"] { background: linear-gradient(155deg, #f3f0ff, #e5dbff); }
+.card[data-cat="edu-biology"] { background: linear-gradient(155deg, #e6fcf5, #c3fae8); }
 .card[data-cat="edu-chinese"] { background: linear-gradient(155deg, #fff4e6, #ffe8cc); }
 .card[data-cat="edu-math"] { background: linear-gradient(155deg, #ebfbee, #d3f9d8); }
 .card[data-cat="edu-art"] { background: linear-gradient(155deg, #fff0f6, #ffdeeb); }
@@ -622,6 +640,7 @@ body.kids-hub .hero-deco .deco { animation-duration: 4.8s; }
 }
 .card[data-cat="edu-physics"]::before { background: linear-gradient(90deg, #4dabf7, #74c0fc); }
 .card[data-cat="edu-chemistry"]::before { background: linear-gradient(90deg, #b197fc, #d0bfff); }
+.card[data-cat="edu-biology"]::before { background: linear-gradient(90deg, #20c997, #96f2d7); }
 .card[data-cat="edu-chinese"]::before { background: linear-gradient(90deg, #ffa94d, #ffd43b); }
 .card[data-cat="edu-math"]::before { background: linear-gradient(90deg, #51cf66, #8ce99a); }
 .card[data-cat="edu-art"]::before { background: linear-gradient(90deg, #f06595, #ffdeeb); }
@@ -1035,3 +1054,32 @@ body.kids-mode ::selection, body.kids-hub ::selection, body.edu-hub ::selection 
 @media (prefers-reduced-motion: reduce) {
   .wiki-card:hover, .wiki-nav-item:hover, .wiki-cat-chip:hover { transform: none; }
 }
+
+/* ===== 游戏全屏模式 ===== */
+.icon-btn.fs-btn {
+  background: linear-gradient(135deg, #1f2a4a, #16203a);
+  border: 1px solid var(--line-strong); color: var(--gold);
+  font-weight: 800; letter-spacing: .5px;
+}
+.icon-btn.fs-btn:hover { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 209, 102, .16); }
+.icon-btn.fs-btn.is-full { background: linear-gradient(135deg, #ffd166, #ff9f1c); color: #1b1300; border-color: transparent; }
+/* 全屏时：把游戏舞台铺满整个屏幕，侧栏隐藏，画布居中放大 */
+body.game-fullscreen { overflow: hidden; }
+body.game-fullscreen .topbar,
+body.game-fullscreen #hubView,
+body.game-fullscreen #wikiView,
+body.game-fullscreen .footer { display: none !important; }
+body.game-fullscreen .play-view { position: fixed; inset: 0; z-index: 9999; margin: 0; padding: 0; display: flex; flex-direction: column; background: #05080f; overflow: hidden; }
+body.game-fullscreen .play-view[hidden] { display: none; }
+body.game-fullscreen .play-header { flex: 0 0 auto; margin: 0; padding: 8px 14px; background: rgba(8, 13, 26, .92); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); }
+body.game-fullscreen .play-title h2 { font-size: 16px; }
+body.game-fullscreen .play-title small { display: none; }
+body.game-fullscreen .play-stage { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 0; padding: 10px; min-height: 0; }
+body.game-fullscreen .play-side { display: none !important; }
+body.game-fullscreen .canvas-shell { width: min(100%, calc((100vh - 70px) * 1.3333)); max-width: 1280px; border-radius: 14px; }
+body.game-fullscreen #gameCanvas { width: 100%; height: auto; max-height: calc(100vh - 90px); object-fit: contain; }
+/* 让浏览器原生全屏时（.play-stage 被全屏）也居中 */
+.play-stage:fullscreen { background: #05080f; padding: 12px; display: flex; align-items: center; justify-content: center; gap: 0; }
+.play-stage:fullscreen .play-side { display: none; }
+.play-stage:fullscreen .canvas-shell { width: min(100%, calc(100vh * 1.3333)); }
+.play-stage:fullscreen #gameCanvas { width: 100%; height: auto; }

@@ -1,10 +1,10 @@
-/* 平台主程序：9060 款游戏大厅、动态引擎注册、成绩与收藏持久化 */
+/* 平台主程序：17060 款游戏大厅、动态引擎注册、成绩与收藏持久化 */
 (function () {
   const $ = (id) => document.getElementById(id);
   const CLASSIC = ['action', 'puzzle', 'memory', 'reflex', 'strategy', 'casual'];
   const ADVANCE = ['advance', 'classic', 'brain'];
   const KIDS = ['kids-math', 'kids-chinese', 'kids-english', 'kids-cognition', 'kids-play'];
-  const EDU = ['edu-physics', 'edu-chemistry', 'edu-chinese', 'edu-math', 'edu-art', 'edu-science'];
+  const EDU = ['edu-physics', 'edu-chemistry', 'edu-biology', 'edu-chinese', 'edu-math', 'edu-art', 'edu-science'];
   const CHILD_CATS = [...KIDS, ...EDU];
   const CAT_INFO = {
     action: ['动作街机', '🚀'], puzzle: ['益智逻辑', '🧩'], memory: ['记忆脑力', '🧠'],
@@ -15,23 +15,27 @@
     'edu-physics': ['物理乐园', '🔬'], 'edu-chemistry': ['化学实验室', '🧪'],
     'edu-chinese': ['语文王国', '📚'], 'edu-math': ['数学思维', '🧮'],
     'edu-art': ['美术创意', '🎨'], 'edu-science': ['科学探索', '🌍'],
+    'edu-biology': ['生物乐园', '🧬'],
   };
   const CAT_NAMES = Object.fromEntries(Object.entries(CAT_INFO).map(([k, v]) => [k, v[0]]));
   const GROUPS = [
     { id: 'all', name: '全部游戏', icon: '🎮', cats: null },
-    { id: 'edu', name: '学科乐园 8000', icon: '🔬', cats: EDU },
+    { id: 'edu', name: '学科乐园 16000', icon: '🔬', cats: EDU },
     { id: 'kids', name: '儿童专区 800', icon: '🧸', cats: KIDS },
     { id: 'classic', name: '经典 60', icon: '✨', cats: CLASSIC },
     { id: 'advance', name: '进阶 200', icon: '🔥', cats: ADVANCE },
     { id: 'favorites', name: '我的收藏', icon: '❤️', cats: null },
   ];
   const PAGE = 120;
+  const AUTO_NEXT_SEC = 5;
+
+  const autoNext = { ticker: 0, nextId: null, remain: 0 };
 
   const state = {
     games: [], users: [], user: null,
     scores: {}, plays: {}, recent: {}, favorites: [], totalPlays: 0,
     group: 'all', filter: 'all', query: '', shown: PAGE,
-    current: null, instance: null, lastResult: null,
+    current: null, instance: null, lastResult: null, fullscreen: false,
   };
 
   async function api(path, opts) {
@@ -135,9 +139,9 @@
         : '👋 欢迎回来';
     }
     if (edu) {
-      $('heroBadge').textContent = '🔬 学科乐园 8000 款 · 物理 / 化学 / 语文 / 数学 / 美术 / 科学';
+      $('heroBadge').textContent = '🧬 学科乐园 16000 款 · 物理 / 化学 / 生物 / 语文 / 数学 / 美术 / 科学';
       $('heroTitle').innerHTML = '玩着学、学着玩，<span>小小科学家出发啦</span>';
-      $('heroDesc').textContent = '把课堂知识变成 8000 款可动手的互动小游戏：投篮学重力、配试剂调颜色、接古诗算周长、画对称涂像素；20 个童趣主题 × 10 种玩法模式，三档难度循序渐进，答对还有彩带庆祝与小黄鸡加油，还会用语音把规则和鼓励读出来！';
+      $('heroDesc').textContent = '把课堂知识变成 16000 款可动手的互动小游戏：投篮学重力、调电路点灯泡、配试剂调颜色、认动物排食物链、接古诗算周长、画对称涂像素；20 个童趣主题 × 10 种玩法模式，三档难度循序渐进，答对还有彩带庆祝与小黄鸡加油，还会用语音把规则和鼓励读出来！';
       $('heroEduBtn').textContent = '🎲 随机玩一款学科游戏';
       $('heroKidsBtn').textContent = '🧸 去儿童专区';
     } else if (kids) {
@@ -147,9 +151,9 @@
       $('heroEduBtn').textContent = '🔬 去学科乐园';
       $('heroKidsBtn').textContent = '🎲 随机玩一款儿童游戏';
     } else {
-      $('heroBadge').textContent = '🎈 9060 款免安装游戏 · 8000 学科乐园 + 800 儿童专区 + 260 经典进阶';
+      $('heroBadge').textContent = '🎈 17060 款免安装游戏 · 16000 学科乐园 + 800 儿童专区 + 260 经典进阶';
       $('heroTitle').innerHTML = '打开就开玩，<span>边玩边学更有趣</span>';
-      $('heroDesc').textContent = '物理实验、化学魔法、语文识字、数学思维、美术创作、科学探索，还有动作街机与儿童启蒙，共 9060 款零安装即开即玩；支持三档难度、开局详细规则、语音朗读引导、答对彩带庆祝，成绩与「最近玩过」自动保存。';
+      $('heroDesc').textContent = '物理实验、化学魔法、生物探秘、语文识字、数学思维、美术创作、科学探索，还有动作街机与儿童启蒙，共 17060 款零安装即开即玩；支持三档难度、开局详细规则、语音朗读引导、答对彩带庆祝，成绩与「最近玩过」自动保存。';
       $('heroEduBtn').textContent = '🔬 去学科乐园';
       $('heroKidsBtn').textContent = '🧸 去儿童专区';
     }
@@ -327,9 +331,56 @@
     try { if (typeof history !== 'undefined' && history.replaceState) history.replaceState(null, '', hash || location.pathname + location.search); } catch (_) {}
   }
 
+  /* ===== 通关自动下一关：结算卡倒数 5 秒，自动打开当前列表的下一款 ===== */
+  function clearAutoNext() {
+    if (autoNext.ticker) { clearInterval(autoNext.ticker); autoNext.ticker = 0; }
+    autoNext.nextId = null;
+    autoNext.remain = 0;
+    const box = $('resultNext');
+    if (box) box.hidden = true;
+  }
+  function nextGameOf() {
+    const cur = state.games.find((g) => g.id === state.current);
+    if (!cur) return null;
+    let list = visibleGames();
+    if (!list.some((g) => g.id === state.current)) list = state.games.filter((g) => g.category === cur.category);
+    if (list.length < 2) return null;
+    const i = list.findIndex((g) => g.id === state.current);
+    const next = list[(i + 1) % list.length];
+    return next && next.id !== state.current ? next : null;
+  }
+  function paintAutoNext() {
+    if ($('nextCount')) $('nextCount').textContent = Math.max(0, autoNext.remain);
+    if ($('nextBar')) $('nextBar').style.width = `${Math.max(0, autoNext.remain) / AUTO_NEXT_SEC * 100}%`;
+  }
+  function startAutoNext() {
+    clearAutoNext();
+    const next = nextGameOf();
+    const box = $('resultNext');
+    if (!next || !box) return;
+    autoNext.nextId = next.id;
+    autoNext.remain = AUTO_NEXT_SEC;
+    box.hidden = false;
+    if ($('nextName')) $('nextName').textContent = `下一关：${next.icon} ${next.name}`;
+    paintAutoNext();
+    setHint(`🎉 通关！${AUTO_NEXT_SEC} 秒后自动进入下一关：${next.name}`);
+    autoNext.ticker = setInterval(() => {
+      autoNext.remain -= 1;
+      if (autoNext.remain <= 0) {
+        const id = autoNext.nextId;
+        clearAutoNext();
+        if (id) openGame(id);
+        return;
+      }
+      paintAutoNext();
+      SM.sound(640 + (AUTO_NEXT_SEC - autoNext.remain) * 70, 0.05, 'triangle', 0.04);
+    }, 1000);
+  }
+
   function openGame(id) {
     const game = state.games.find((g) => g.id === id);
     if (!game) return;
+    clearAutoNext();
     state.current = id;
     setHash('#play/' + encodeURIComponent(id));
     $('hubView').hidden = true; $('playView').hidden = false;
@@ -363,6 +414,7 @@
   }
 
   function launchGame(id) {
+    clearAutoNext();
     if (state.instance) { state.instance.dispose(); state.instance = null; }
     $('resultOverlay').hidden = true;
     $('hudScore').textContent = '0';
@@ -398,6 +450,7 @@
     $('resultBest').textContent = '';
     $('resultUser').textContent = '';
     $('resultOverlay').hidden = false;
+    if (win) startAutoNext(); else clearAutoNext();
     try {
       const r = await post('/api/scores', { game_id: id, score });
       state.scores[id] = r.best; state.plays[id] = r.plays; state.totalPlays += 1;
@@ -420,7 +473,9 @@
   }
 
   function backToHub() {
+    clearAutoNext();
     if (state.instance) { state.instance.dispose(); state.instance = null; }
+    exitFullscreen();
     state.current = null;
     setHash('');
     hideWiki();
@@ -435,6 +490,45 @@
     const rect = $('gameCanvas').getBoundingClientRect();
     return { x: (e.clientX - rect.left) * SM.W / rect.width, y: (e.clientY - rect.top) * SM.H / rect.height };
   }
+
+  /* ===== 全屏模式：点击「⛶ 全屏」把游戏舞台铺满整个屏幕，Esc 或再点一次退出 ===== */
+  function isFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement || state.fullscreen);
+  }
+  function setFullscreenUI(on) {
+    state.fullscreen = on;
+    const btn = $('fullscreenBtn');
+    if (btn) {
+      btn.textContent = on ? '⤡ 退出全屏' : '⛶ 全屏';
+      btn.classList.toggle('is-full', on);
+      btn.title = on ? '退出全屏 (F)' : '全屏模式，玩得更爽 (F)';
+    }
+    document.body.classList.toggle('game-fullscreen', on);
+    const shell = document.querySelector('.play-stage');
+    if (shell) shell.classList.toggle('fullscreen-mode', on);
+  }
+  function enterFullscreen() {
+    if (!state.current) return;
+    setFullscreenUI(true);
+    const el = document.querySelector('.play-stage');
+    try {
+      if (el && el.requestFullscreen) {
+        const p = el.requestFullscreen();
+        if (p && p.catch) p.catch(() => {});
+      }
+    } catch (_) {}
+    if (SM.Voice && SM.Voice.speak) SM.Voice.speak('全屏模式已开启，按 Esc 键可以退出全屏哦');
+    setHint('⛶ 全屏模式已开启，按 Esc 或再点一次「退出全屏」返回');
+  }
+  function exitFullscreen() {
+    if (!state.fullscreen && !document.fullscreenElement && !document.webkitFullscreenElement) return;
+    setFullscreenUI(false);
+    try {
+      if (document.exitFullscreen) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); }
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } catch (_) {}
+  }
+  function toggleFullscreen() { if (isFullscreen()) exitFullscreen(); else enterFullscreen(); }
 
   function bindCanvas() {
     const canvas = $('gameCanvas');
@@ -557,6 +651,7 @@
   function openWiki(target) {
     const view = $('wikiView');
     if (!view || !SM.Wiki) { setHint('百科模块加载失败'); return; }
+    clearAutoNext();
     if (state.instance) { state.instance.dispose(); state.instance = null; }
     state.current = null;
     $('hubView').hidden = true; $('playView').hidden = true;
@@ -670,7 +765,23 @@
     $('resultBackBtn').onclick = backToHub;
     $('rulesBtn').onclick = () => { if (state.instance) state.instance.toggleRules(); };
     $('restartBtn').onclick = () => state.current && launchGame(state.current);
-    $('againBtn').onclick = () => state.current && launchGame(state.current);
+    if ($('fullscreenBtn')) $('fullscreenBtn').onclick = () => toggleFullscreen();
+    const syncFs = () => {
+      const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      if (state.fullscreen !== on) setFullscreenUI(on);
+    };
+    document.addEventListener('fullscreenchange', syncFs);
+    document.addEventListener('webkitfullscreenchange', syncFs);
+    $('againBtn').onclick = () => { clearAutoNext(); if (state.current) launchGame(state.current); };
+    if ($('nextNowBtn')) $('nextNowBtn').onclick = () => {
+      const id = autoNext.nextId;
+      clearAutoNext();
+      if (id) openGame(id);
+    };
+    if ($('nextCancelBtn')) $('nextCancelBtn').onclick = () => {
+      clearAutoNext();
+      setHint('已取消自动进入下一关，可以点「再来一局」重玩，或返回大厅挑一款');
+    };
     $('muteBtn').onclick = () => { SM.setMuted(!SM.isMuted()); $('muteBtn').textContent = SM.isMuted() ? '🔇' : '🔊'; };
     $('fxBtn').onclick = () => {
       if (!SM.Fx) return;
@@ -746,8 +857,10 @@
       if (['left', 'right', 'up', 'down', 'space'].includes(k)) e.preventDefault();
       if (k === 'esc') {
         if (state.instance && state.instance._rulesOpen) { state.instance.hideRules(); return; }
+        if (state.fullscreen || document.fullscreenElement || document.webkitFullscreenElement) { exitFullscreen(); return; }
         backToHub(); return;
       }
+      if (k === 'f' && !e.repeat) { toggleFullscreen(); return; }
       if (k === 'r' && !e.repeat) { launchGame(state.current); return; }
       if (k === 'm' && !e.repeat) { $('muteBtn').click(); return; }
       if (k === 'v' && !e.repeat) { toggleVoice(); return; }

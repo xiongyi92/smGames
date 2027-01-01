@@ -535,7 +535,7 @@ window.SM = (function () {
       if (this.ended || (this._fx && this._fx.active && this._fx.lock)) return;
       this.mouse.x = x; this.mouse.y = y;
       if (type === 'down') { this.mouse.down = true; this.onPointerDown(x, y, btn); }
-      else if (type === 'up') { this.mouse.down = false; this.onPointerUp(x, y, btn); }
+      else if (type === 'up') { this.onPointerUp(x, y, btn); this.mouse.down = false; }
       else this.onPointerMove(x, y);
     }
   }

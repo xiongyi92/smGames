@@ -1,4 +1,4 @@
-/* 全量无头冒烟测试：9060 款 × 三档难度 */
+/* 全量无头冒烟测试：17060 款 × 三档难度 */
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
@@ -29,9 +29,9 @@ const files = [
   'static/js/engine.js', 'static/js/ext/fx_layer.js', 'static/js/voice.js', 'static/js/ext/shared.js',
   'static/js/ext/general1.js', 'static/js/ext/general2.js',
   'static/js/ext/kids1.js', 'static/js/ext/kids2.js',
-  'static/js/ext/edu_data.js', 'static/js/ext/edu_phys.js', 'static/js/ext/edu_chem.js',
+  'static/js/ext/edu_data.js', 'static/js/ext/edu_phys.js', 'static/js/ext/edu_phys2.js', 'static/js/ext/edu_chem.js',
   'static/js/ext/edu_chinese.js', 'static/js/ext/edu_math.js', 'static/js/ext/edu_art.js',
-  'static/js/ext/edu_science.js',
+  'static/js/ext/edu_science.js', 'static/js/ext/edu_bio_data.js', 'static/js/ext/edu_bio.js',
   'static/js/games/pack-action.js', 'static/js/games/pack-puzzle.js', 'static/js/games/pack-memory.js',
   'static/js/games/pack-reflex.js', 'static/js/games/pack-strategy.js', 'static/js/games/pack-casual.js',
   'static/js/rules.js',

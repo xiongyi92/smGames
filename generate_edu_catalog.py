@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""生成 8000 款学科儿童游戏目录：物理 1600 + 化学 1200 + 语文 1600 + 数学 1600 + 美术 1200 + 科学 800。
+"""生成 16000 款学科儿童游戏目录。
 
-每套引擎由 20 个主题变体 × 10 种玩法模式 = 200 款，共 40 套引擎，全部由
-static/js/ext/edu_*.js 动态注册，保证每款可玩、题目/参数/画面各异。
+物理乐园 1600（25 套引擎 × 16 主题 × 4 模式，覆盖经典力学 / 流体压强 / 电路 / 磁学 / 光学 / 声学 / 热学）
+化学 1200 + 语文 1600 + 数学 1600 + 美术 1200 + 科学 800（各 20 主题 × 10 模式）
+生物乐园 8000（40 套引擎 × 20 主题 × 10 模式，覆盖动物 / 植物 / 人体 / 微观 / 生态）
+
+全部由 static/js/ext/edu_*.js 动态注册，保证每款可玩、题目/参数/画面各异；
+生成结束时会自动合并「引擎 + 参数」完全相同的重复条目，避免大厅出现同款游戏。
 """
 from __future__ import annotations
 
@@ -18,7 +22,15 @@ EDU_CATS = {
     "edu-math": ("数学思维", "🧮", 2),
     "edu-art": ("美术创意", "🎨", 1),
     "edu-science": ("科学探索", "🌍", 1),
+    "edu-biology": ("生物乐园", "🧬", 1),
 }
+
+# 各分类的主题数 × 模式数（乘积 × 引擎数 = 该分类游戏数）
+CAT_PLAN = {
+    "edu-physics": (16, 4),    # 25 套 × 16 × 4 = 1600
+    "edu-biology": (20, 10),   # 40 套 × 20 × 10 = 8000
+}
+DEFAULT_PLAN = (20, 10)
 
 THEMES = [
     "苹果园", "游乐园", "太空站", "海边", "森林", "雨天", "彩虹谷", "城堡", "农场", "雪地",
@@ -61,6 +73,8 @@ def tcfg(engine: str, i: int, name: str) -> dict:
         return {**base, "weight": 8 + (i % 5) * 4}
     if engine in ("p-magnet", "p-circuit", "p-optics"):
         return {**base, "lives": 5 + (i % 4)}
+    if engine.startswith("p-"):
+        return {**base, "bg": i % 6}
     # 化学
     if engine == "c-element":
         return {**base, "mode": "symbol" if i % 2 == 0 else "name"}
@@ -69,7 +83,8 @@ def tcfg(engine: str, i: int, name: str) -> dict:
     if engine == "c-ph":
         return {**base, "zone": 1 + (i % 2)}
     if engine == "c-mix":
-        return {**base, "bg": 2 + i % 4}
+        # 每个主题使用独立场景编号，避免出现「引擎 + 参数」完全相同的重复条目
+        return {**base, "bg": i % 20}
     if engine == "c-bubble":
         return {**base, "steps": 2 + (i % 3)}
     if engine == "c-state":
@@ -121,15 +136,37 @@ def tcfg(engine: str, i: int, name: str) -> dict:
 
 # (引擎, 分类, 图标, 系列名, 操作说明)
 ENGINES = [
-    # 物理 8 × 200 = 1600
+    # 物理 25 套 × 16 主题 × 4 模式 = 1600
+    # 经典力学与流体
     ("p-gravity", "edu-physics", "🏀", "重力投篮", "点击 +/- 调力度，再点发射把球投进篮筐"),
     ("p-bounce", "edu-physics", "⚽", "弹力实验室", "选择弹性等级后释放小球，弹进目标高度圈"),
     ("p-friction", "edu-physics", "🛷", "摩擦滑行赛", "选择地面与推力，让滑块停在目标区"),
     ("p-lever", "edu-physics", "⚖️", "杠杆平衡", "增减左右砝码，让两边力矩相等再检测"),
     ("p-pulley", "edu-physics", "🛠️", "滑轮起吊机", "根据重物选择合适滑轮组合，点击起吊"),
-    ("p-magnet", "edu-physics", "🧲", "磁力分拣站", "移动磁铁吸起铁制品，避开非铁物品"),
+    ("p-pendulum", "edu-physics", "🕰️", "单摆计时器", "点击 +/- 调摆长，再点放开摆动，让周期等于目标秒数"),
+    ("p-spring", "edu-physics", "📏", "弹簧测力计", "增减砝码让指针指到目标刻度，再点测量刻度"),
+    ("p-motion", "edu-physics", "🚗", "速度与路程", "根据路程和时间选出正确的速度，让小车准时到达终点"),
+    ("p-energy", "edu-physics", "🎢", "能量转化站", "调出发高度，让小球刚好冲上目标平台"),
+    ("p-orbit", "edu-physics", "🛰️", "卫星轨道", "调发射速度，让卫星进入目标圆形轨道"),
+    ("p-buoyancy", "edu-physics", "🛟", "浮力实验室", "比较密度，选出能让物体浮起或下沉的液体"),
+    ("p-pressure", "edu-physics", "📐", "压强实验室", "调压力与受力面积，让压强等于目标值"),
+    # 电路
     ("p-circuit", "edu-physics", "💡", "电路连通", "点击旋转电路元件，点通电检测点亮灯泡"),
+    ("p-series", "edu-physics", "🔌", "串并联电路", "选串联或并联，让总电阻等于目标值再测量"),
+    ("p-ohm", "edu-physics", "⚡", "欧姆定律", "用电压和电阻算出电流，调电流表后通电检测"),
+    ("p-conductor", "edu-physics", "🔩", "导体与绝缘体", "判断物品是导体还是绝缘体"),
+    # 磁学
+    ("p-magnet", "edu-physics", "🧲", "磁力分拣站", "移动磁铁吸起铁制品，避开非铁物品"),
+    ("p-magnetpole", "edu-physics", "🧭", "磁极与指南针", "判断两磁极相互吸引还是相互排斥"),
+    ("p-induction", "edu-physics", "🌀", "电磁感应", "调磁力与速度，让感应电流达到目标值"),
+    # 光学
     ("p-optics", "edu-physics", "🪞", "镜子光路", "旋转两面镜子角度，发射光线命中星星"),
+    ("p-lens", "edu-physics", "🔍", "凸透镜成像", "根据焦距和物距判断成像特点"),
+    ("p-refract", "edu-physics", "🌈", "光的折射", "判断光进入另一种介质后折射角的变化"),
+    ("p-shadow", "edu-physics", "🌑", "影子与小孔成像", "回答光沿直线传播、影子与小孔成像的问题"),
+    # 声学与热学
+    ("p-sound", "edu-physics", "🔔", "声音实验室", "回答声音的产生、传播与三要素问题"),
+    ("p-heat", "edu-physics", "🌡️", "热传递实验室", "判断热传导、热对流、热辐射与热胀冷缩"),
     # 化学 6 × 200 = 1200
     ("c-element", "edu-chemistry", "⚗️", "元素符号", "看元素名选符号，或看符号选元素名"),
     ("c-molecule", "edu-chemistry", "🧪", "分子拼装", "根据化学式选名称，或数出分子中的原子数"),
@@ -167,7 +204,75 @@ ENGINES = [
     ("s-plant", "edu-science", "🌱", "植物成长记", "认识植物器官作用与生长顺序"),
     ("s-weather", "edu-science", "☀️", "天气观察员", "识别天气图标与四季特征"),
     ("s-space", "edu-science", "🚀", "小小宇航员", "认识太阳系天体与太空知识"),
+    # 生物 40 套 × 20 主题 × 10 模式 = 8000
+    # 动物 8
+    ("b-animal-habitat", "edu-biology", "🏡", "动物住哪里", "看动物名称与图标，选出它生活的栖息地"),
+    ("b-animal-food", "edu-biology", "🍃", "动物吃什么", "判断动物是草食、肉食还是杂食"),
+    ("b-animal-baby", "edu-biology", "🍼", "动物宝宝", "选出动物宝宝的名字"),
+    ("b-animal-cover", "edu-biology", "🪶", "体表特征", "判断动物体表是毛、羽毛、鳞片还是甲壳"),
+    ("b-animal-move", "edu-biology", "🏃", "运动方式", "选出动物主要的运动方式"),
+    ("b-animal-class", "edu-biology", "🧬", "动物类别", "判断动物属于哺乳类、鸟类、鱼类还是昆虫"),
+    ("b-animal-riddle", "edu-biology", "🕵️", "动物谜语", "读谜语，猜出它是哪种动物"),
+    ("b-animal-sound", "edu-biology", "🔊", "动物叫声", "根据叫声认出动物"),
+    # 植物 8
+    ("b-plant-type", "edu-biology", "🌳", "植物类型", "判断植物属于乔木、灌木、草本、水生还是多肉"),
+    ("b-plant-seed", "edu-biology", "🌬️", "种子传播", "判断种子靠风、水、动物还是弹射传播"),
+    ("b-plant-use", "edu-biology", "🌻", "植物本领", "选出植物对应的特点与用途"),
+    ("b-plant-part", "edu-biology", "🌱", "植物器官", "说出根、茎、叶、花、果实、种子的作用"),
+    ("b-plant-grow", "edu-biology", "🌼", "植物成长", "按顺序点击卡片，排出植物生长过程"),
+    ("b-plant-leaf", "edu-biology", "🍃", "叶子小课堂", "回答叶子与光合作用的问题"),
+    ("b-plant-flower", "edu-biology", "🌸", "花与果实", "回答花、传粉与果实的问题"),
+    ("b-plant-habitat", "edu-biology", "🏞️", "植物住哪里", "判断植物最适合的生长环境"),
+    # 人体 8
+    ("b-body-organ", "edu-biology", "❤️", "器官本领", "根据器官名称选出它的主要本领"),
+    ("b-body-sense", "edu-biology", "👀", "感觉器官", "根据感觉选出对应的感觉器官"),
+    ("b-body-digest", "edu-biology", "🍲", "消化顺序", "按顺序点击卡片，排出食物消化过程"),
+    ("b-body-grow", "edu-biology", "👶", "成长顺序", "按顺序点击卡片，排出人成长的过程"),
+    ("b-body-bone", "edu-biology", "🦴", "骨骼运动", "回答骨骼与运动的常识问题"),
+    ("b-body-blood", "edu-biology", "🩸", "血液循环", "回答心脏与血液的问题"),
+    ("b-body-breath", "edu-biology", "🫁", "呼吸小课堂", "回答呼吸与气体交换的问题"),
+    ("b-body-tooth", "edu-biology", "🦷", "牙齿保护", "回答牙齿作用与护牙方法"),
+    # 微观 8
+    ("b-cell-part", "edu-biology", "🔬", "细胞结构", "根据功能选出对应的细胞结构"),
+    ("b-cell-plant", "edu-biology", "🧫", "细胞对比", "判断结构是植物细胞特有还是两者都有"),
+    ("b-micro-type", "edu-biology", "🦠", "微生物类别", "判断微生物是细菌、病毒还是真菌"),
+    ("b-micro-find", "edu-biology", "🧬", "微生物识别", "根据描述认出对应的微生物"),
+    ("b-microscope-step", "edu-biology", "🔭", "显微镜", "按顺序点击卡片，排出显微镜使用步骤"),
+    ("b-germ-hand", "edu-biology", "🧼", "洗手卫生", "回答洗手与卫生习惯的问题"),
+    ("b-virus", "edu-biology", "🛡️", "病毒小知识", "回答病毒与疫苗的小知识"),
+    ("b-dna", "edu-biology", "🧬", "遗传基因", "回答遗传、基因与 DNA 的问题"),
+    # 生态 8
+    ("b-eco-role", "edu-biology", "🌍", "生态角色", "判断生物是生产者、消费者还是分解者"),
+    ("b-eco-habitat", "edu-biology", "🏝️", "生态系统", "根据特点描述判断是哪个生态系统"),
+    ("b-eco-chain", "edu-biology", "🔗", "食物链", "从太阳开始，按顺序点击卡片排出食物链"),
+    ("b-eco-cycle", "edu-biology", "🔄", "生命周期", "按顺序点击卡片，排出生物的生命过程"),
+    ("b-eco-adapt", "edu-biology", "🦋", "适应本领", "判断保护色、拟态还是警戒色"),
+    ("b-eco-behavior", "edu-biology", "🐻", "动物行为", "判断迁徙、冬眠、储食还是换毛"),
+    ("b-eco-protect", "edu-biology", "♻️", "保护环境", "回答保护环境的小常识"),
+    ("b-eco-balance", "edu-biology", "⚖️", "生态平衡", "回答生态平衡与食物链的问题"),
 ]
+
+
+def merge_duplicates(games: list[dict]) -> tuple[list[dict], int]:
+    """合并同分类下「引擎 + 参数」完全一致的重复条目，避免大厅出现同款重复游戏。"""
+    seen: dict[tuple, dict] = {}
+    out: list[dict] = []
+    merged = 0
+    for g in games:
+        sig = (g.get("category"), g.get("engine"),
+               json.dumps(g.get("cfg", {}), ensure_ascii=False, sort_keys=True))
+        if g.get("engine") and sig in seen:
+            seen[sig].setdefault("_merged", []).append(g["name"])
+            merged += 1
+            continue
+        if g.get("engine"):
+            seen[sig] = g
+        out.append(g)
+    for g in out:
+        scenes = g.pop("_merged", None)
+        if scenes:
+            g["desc"] = f"{g['desc']}（已与 {len(scenes)} 个同参数主题合并）"
+    return out, merged
 
 
 def build_edu(existing: list[dict] | None = None) -> list[dict]:
@@ -176,9 +281,10 @@ def build_edu(existing: list[dict] | None = None) -> list[dict]:
     used_names = {g["name"] for g in games}
     for engine, cat, icon, base_name, controls in ENGINES:
         cat_name, cat_icon, diff = EDU_CATS[cat]
-        for ti, theme in enumerate(THEMES):
+        n_theme, n_mode = CAT_PLAN.get(cat, DEFAULT_PLAN)
+        for ti, theme in enumerate(THEMES[:n_theme]):
             tcfg_ = tcfg(engine, ti, theme)
-            for mi, (mode_name, mcfg, mdesc) in enumerate(MODES, 1):
+            for mi, (mode_name, mcfg, mdesc) in enumerate(MODES[:n_mode], 1):
                 gid = f"e-{engine}-{ti + 1:02d}-{mi:02d}"
                 if gid in used_ids:
                     raise ValueError(f"重复 ID: {gid}")
@@ -207,8 +313,8 @@ def build_edu(existing: list[dict] | None = None) -> list[dict]:
 if __name__ == "__main__":
     current = json.loads((ROOT / "games.json").read_text(encoding="utf-8"))
     base = [g for g in current if not g["id"].startswith("e-")]
-    out = build_edu(base)
+    out, merged = merge_duplicates(build_edu(base))
     (ROOT / "games.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     from collections import Counter
-    print(f"生成完成：{len(out)} 款游戏 -> {ROOT / 'games.json'}")
+    print(f"生成完成：{len(out)} 款游戏（合并重复 {merged} 款）-> {ROOT / 'games.json'}")
     print(Counter(g["category"] for g in out))

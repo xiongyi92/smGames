@@ -13,7 +13,7 @@
     else if (st.lives <= 0) { st.end = true; g.finish(false, `完成 ${st.correct} 次实验，再试一次吧！`); }
   }
   function frame(ctx, title, st, c, g, idx = 0) {
-    K.kidBg(ctx, idx);
+    K.kidBg(ctx, c.bg ?? idx);
     K.kidTitle(ctx, title, `完成 ${st.correct}/${c.target || 8}   ♥ ${st.lives}${c.limit ? `   ⏱ ${Math.max(0, c.limit - (g.time - st.t0)).toFixed(0)}s` : ''}`);
   }
   function timer(g, c, st) {

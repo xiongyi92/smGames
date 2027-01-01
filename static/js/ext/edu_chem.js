@@ -19,7 +19,7 @@
     if (c.limit && !st.end && g.time - st.t0 >= c.limit) { st.end = true; g.finish(st.correct >= 3, `时间到！完成 ${st.correct} 次`); }
   }
   function labHeader(ctx, title, st, c, g, sub = '') {
-    K.kidBg(ctx, 2);
+    K.kidBg(ctx, c.bg ?? 2);
     K.kidTitle(ctx, title, `完成 ${st.correct}/${c.target || 8}   ♥ ${st.lives}${c.limit ? `   ⏱ ${Math.max(0, c.limit - (g.time - st.t0)).toFixed(0)}s` : ''}${sub}`);
   }
 
