@@ -10,6 +10,7 @@
   const SUBMIT = { x: 414, y: 246, w: 132, h: 52 };
   const FINISH_BTN = { x: (W - 240) / 2, y: 382, w: 240, h: 46 };
   const WAIT_WIN = 8, WAIT_LOSE = 6;
+  const PY = SM.Pinyin || null;
 
   function mw(ctx, s, size, weight = '800') {
     ctx.font = `${weight} ${size}px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif`;
@@ -32,6 +33,29 @@
     if (cur) lines.push(cur);
     return lines;
   }
+  /* 逐字注音排版：汉字的格子宽度取「汉字宽」与「拼音宽」的较大值，避免拼音互相压住 */
+  function cellWidth(ctx, tok, qSize, pSize) {
+    const cw = mw(ctx, tok.ch, qSize, '700');
+    if (!tok.py) return cw;
+    return Math.max(cw, mw(ctx, tok.py, pSize, '600') + 2);
+  }
+  function wrapPy(ctx, str, maxW, qSize, pSize) {
+    const tokens = PY
+      ? PY.annotate(str)
+      : Array.from(String(str || '')).map((ch) => ({ ch, py: '' }));
+    const lines = [];
+    let cur = [], curW = 0;
+    for (const tok of tokens) {
+      if (tok.ch === '\n') { lines.push(cur); cur = []; curW = 0; continue; }
+      const w = cellWidth(ctx, tok, qSize, pSize);
+      if (cur.length && curW + w > maxW) {
+        if (NO_START.includes(tok.ch)) { cur.push(tok); curW += w; continue; }
+        lines.push(cur); cur = [tok]; curW = w;
+      } else { cur.push(tok); curW += w; }
+    }
+    if (cur.length) lines.push(cur);
+    return lines;
+  }
   function optionRect(i) {
     const w = 258, h = 66, gx = 24, gy = 12, x0 = 50, y0 = 252;
     return { x: x0 + (i % 2) * (w + gx), y: y0 + Math.floor(i / 2) * (h + gy), w, h };
@@ -46,11 +70,12 @@
     const unit = c.unit || '';
     const isChoice = c.mode === 'choice';
     let st, input = '';
+    let questionRect = { x: 30, y: 62, w: 580, h: 118 };
 
     function setupState() {
       st = {
         lives: c.lives || 3, wrong: 0, solved: false, win: false,
-        reveal: false, enterAt: 0, finished: false, gain: 0,
+        reveal: false, enterAt: 0, finished: false, gain: 0, readAt: 0,
         msg: '', wrongChoices: new Set(),
       };
       input = '';
@@ -131,6 +156,19 @@
       judge(Math.abs(Number(input) - Number(c.answer)) <= 0.001);
     }
 
+    /* 点题目听读：语音关闭时自动打开，并把按钮状态同步到顶栏/侧栏 */
+    function readQuestion() {
+      if (!st || st.reveal || st.finished) return;
+      if (!SM.Voice || !SM.Voice.supported) {
+        g.hint('当前浏览器不支持语音朗读，换用 Edge / Chrome 就能听题啦');
+        return;
+      }
+      if (!SM.Voice.isEnabled()) SM.Voice.setEnabled(true);
+      st.readAt = g.time;
+      const ok = SM.Voice.speak(c.text, { priority: 3, force: true, rate: 0.96 });
+      if (!ok) g.hint('暂时无法朗读，请再点一次题目');
+    }
+
     g.setup = setupState;
 
     g.onKeyDown = (k) => {
@@ -157,6 +195,8 @@
         return;
       }
       if (st.solved || st.finished) return;
+      /* 点题目卡片任意位置都能听读 */
+      if (rectHit(x, y, questionRect)) { readQuestion(); return; }
       if (isChoice) {
         for (let i = 0; i < 4; i++) {
           if (rectHit(x, y, optionRect(i))) { choose(i); return; }
@@ -182,12 +222,17 @@
       K.kidBg(ctx, grade - 1, g.time);
       K.kidTitle(ctx, '应用题小课堂', `${gradeName} · ${c.topic || '应用题'} · ♥ ${st.lives}`);
 
-      /* 题目卡片 */
-      let qSize = c.text.length > 68 ? 17 : c.text.length > 50 ? 19 : 21;
-      let lines = wrap(ctx, c.text, 524, qSize, '700');
-      if (lines.length > 4) { qSize = 15; lines = wrap(ctx, c.text, 524, qSize, '700'); }
-      const lh = qSize + 7;
-      const cardH = clamp(56 + lines.length * lh, 118, 176);
+      /* 题目卡片：逐字拼音，点题目听读 */
+      const qlen = Array.from(String(c.text || '')).length;
+      let qSize = 20, pSize = 10;
+      if (qlen > 42) { qSize = 18; pSize = 9; }
+      let qlines = wrapPy(ctx, c.text, 524, qSize, pSize);
+      if (qlines.length > 2) { qSize = 16; pSize = 8; qlines = wrapPy(ctx, c.text, 524, qSize, pSize); }
+      if (qlines.length > 3) { qSize = 14; pSize = 7; qlines = wrapPy(ctx, c.text, 524, qSize, pSize); }
+      if (qlines.length > 4) { qSize = 13; pSize = 6.5; qlines = wrapPy(ctx, c.text, 524, qSize, pSize); }
+      const lh = pSize + qSize + 5;
+      const cardH = clamp(64 + qlines.length * lh + 8, 118, 166);
+      questionRect = { x: 30, y: 62, w: 580, h: cardH };
       K.kidCard(ctx, 30, 62, 580, cardH, '#ffffff', '#dbe7ff', 20);
       fillRound(ctx, 46, 74, 38, 38, 19, '#fff3bf', '#ffe066', 2);
       text(ctx, c.icon || '📝', 65, 93, 20, '#2b3f6b', 'center');
@@ -195,13 +240,27 @@
       const tw = clamp(30 + topic.length * 15, 76, 170);
       fillRound(ctx, 96, 78, tw, 26, 13, '#4dabf7');
       text(ctx, topic, 96 + tw / 2, 91, 13, '#ffffff', 'center', '800');
-      text(ctx, '✏️', W - 56, 94, 20);
+      fillRound(ctx, 512, 78, 82, 26, 13, '#e7f5ff', '#a5d8ff', 1);
+      text(ctx, '🔊 读题', 553, 91, 12, '#1c7ed6', 'center', '800');
       const y0 = 126;
-      lines.forEach((ln, i) => text(ctx, ln, 52, y0 + i * lh, qSize, '#2b3f6b', 'left', '700'));
+      qlines.forEach((tokens, i) => {
+        const pyY = y0 + i * lh;
+        const chY = pyY + pSize / 2 + 2 + qSize / 2;
+        let x = 52;
+        tokens.forEach((tok) => {
+          const w = cellWidth(ctx, tok, qSize, pSize);
+          if (tok.py) text(ctx, tok.py, x + w / 2, pyY, pSize, '#8a9bbb', 'center', '600');
+          text(ctx, tok.ch, x + w / 2, chY, qSize, '#2b3f6b', 'center', '700');
+          x += w;
+        });
+      });
 
       /* 状态 / 操作提示 */
-      const status = st.msg || (isChoice ? '点击答案卡片，或按数字键 1~4' : '输入答案后按 Enter，或点下方数字键盘');
-      text(ctx, status, W / 2, 238, 12.5, st.msg ? '#e8590c' : '#62779f', 'center', '600');
+      const reading = st.readAt && g.time - st.readAt < 2.6;
+      const status = st.msg || (reading
+        ? '🔊 正在读题…再点题目可以重听'
+        : isChoice ? '点击答案卡片或按 1~4 · 点题目可听读' : '输入答案后按 Enter · 点题目可听读');
+      text(ctx, status, W / 2, 238, 12.5, st.msg ? '#e8590c' : reading ? '#1c7ed6' : '#62779f', 'center', '600');
 
       if (isChoice) {
         for (let i = 0; i < 4; i++) {

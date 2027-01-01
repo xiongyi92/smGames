@@ -1198,6 +1198,7 @@
     };
     if ($('voiceBtn')) $('voiceBtn').onclick = () => toggleVoice();
     if ($('voiceTopBtn')) $('voiceTopBtn').onclick = () => toggleVoice();
+    window.addEventListener('sm-voice-change', syncVoiceUI);
     if ($('speakRulesBtn')) $('speakRulesBtn').onclick = () => {
       if (!SM.Voice || !SM.Voice.supported) { setHint('当前浏览器不支持语音朗读'); return; }
       if (!SM.Voice.isEnabled()) { toggleVoice(true); return; }

@@ -228,6 +228,8 @@
       enabled = !!v;
       if (!enabled) stop();
       try { localStorage.setItem('smgames_voice', enabled ? '1' : '0'); } catch (_) {}
+      /* 供游戏内「点题目听读」等程序化开关同步顶栏/侧栏按钮状态 */
+      try { window.dispatchEvent(new CustomEvent('sm-voice-change', { detail: enabled })); } catch (_) {}
       return enabled;
     },
     isEnabled() { return enabled; },
