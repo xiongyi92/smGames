@@ -28,18 +28,30 @@
   const PAGE = 120;
 
   const state = {
-    games: [], scores: {}, plays: {}, recent: {}, favorites: [], totalPlays: 0,
+    games: [], users: [], user: null,
+    scores: {}, plays: {}, recent: {}, favorites: [], totalPlays: 0,
     group: 'all', filter: 'all', query: '', shown: PAGE,
     current: null, instance: null,
   };
 
   async function api(path, opts) {
-    const res = await fetch(path, opts);
+    const headers = Object.assign({}, (opts && opts.headers) || {});
+    if (state.user) headers['X-User-Id'] = state.user.id;
+    const res = await fetch(path, Object.assign({}, opts || {}, { headers }));
     if (!res.ok) throw new Error('请求失败: ' + res.status);
     return res.json();
   }
   function post(path, data) {
     return api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  }
+  function applySnapshot(store) {
+    state.scores = store.scores || {};
+    state.plays = store.plays || {};
+    state.recent = store.recent || {};
+    state.favorites = store.favorites || [];
+    state.totalPlays = store.total_plays || 0;
+    if (Array.isArray(store.users)) state.users = store.users;
+    if (store.user) state.user = store.user;
   }
   function esc(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -80,7 +92,8 @@
     const box = $('recentSection');
     if (!list.length) { box.hidden = true; return; }
     box.hidden = false;
-    $('recentSummary').textContent = `共玩过 ${list.length} 款 · 最新玩的排在最前`;
+    const who = state.user ? `${state.user.avatar} ${state.user.name} ` : '';
+    $('recentSummary').textContent = `${who}共玩过 ${list.length} 款 · 最新玩的排在最前`;
     $('recentStrip').innerHTML = list.slice(0, 30).map((it, i) => {
       const g = it.game;
       const cls = CHILD_CATS.includes(g.category) ? 'is-kids' : '';
@@ -115,6 +128,12 @@
   function updateHeroCopy() {
     const kids = state.group === 'kids';
     const edu = state.group === 'edu';
+    const u = state.user;
+    if ($('heroHello')) {
+      $('heroHello').textContent = u
+        ? `${u.avatar || '👋'} ${u.name}，欢迎回来！已玩 ${u.total_plays} 局 · 收藏 ${u.favorites} 款`
+        : '👋 欢迎回来';
+    }
     if (edu) {
       $('heroBadge').textContent = '🔬 学科乐园 8000 款 · 物理 / 化学 / 语文 / 数学 / 美术 / 科学';
       $('heroTitle').innerHTML = '玩着学、学着玩，<span>小小科学家出发啦</span>';
@@ -227,6 +246,43 @@
     $('statPill').textContent = '🎮 ' + state.totalPlays;
   }
   function setHint(msg) { $('playHint').textContent = msg; }
+
+  /* 玩家切换：熊学宇 / 熊学浩 各自独立保存成绩、收藏与最近玩过 */
+  function renderUserSwitch() {
+    const box = $('userSwitch');
+    if (!box) return;
+    box.innerHTML = state.users.map((u) => {
+      const active = state.user && u.id === state.user.id;
+      return `<button class="user-chip ${active ? 'active' : ''}" data-user="${esc(u.id)}" style="--u-color:${esc(u.color || '#4da3ff')}" title="切换到 ${esc(u.name)}：已玩 ${u.total_plays} 局 · 收藏 ${u.favorites} 款 · 最高分合计 ${u.best_total}">
+        <span class="user-ava">${esc(u.avatar || '🙂')}</span>
+        <span class="user-name">${esc(u.name)}</span>
+        <span class="user-plays">${u.total_plays}</span>
+      </button>`;
+    }).join('');
+    box.querySelectorAll('.user-chip').forEach((btn) => { btn.onclick = () => switchUser(btn.dataset.user); });
+    syncPlayerUI();
+  }
+  function syncPlayerUI() {
+    const u = state.user;
+    if (!u) return;
+    if ($('playUser')) $('playUser').textContent = `${u.avatar || '🙂'} ${u.name}`;
+    document.body.dataset.user = u.id;
+  }
+  async function switchUser(id) {
+    if (!id || (state.user && state.user.id === id)) return;
+    try {
+      const snap = await post('/api/users/select', { user_id: id });
+      applySnapshot(snap);
+      try { localStorage.setItem('smgames_user', id); } catch (_) {}
+      renderUserSwitch(); updateStatsUI(); renderRecent(); renderTabs(); renderSubTabs(); renderGrid();
+      if (state.current) {
+        updateFavButton();
+        $('hudBest').textContent = state.scores[state.current] || 0;
+        $('resultBest').textContent = '';
+      }
+      setHint(`已切换到 ${state.user.avatar} ${state.user.name}，成绩和收藏都单独保存哦～`);
+    } catch (err) { setHint('切换玩家失败：' + err.message); }
+  }
   function updateFavButton() {
     if (!state.current) return;
     $('favPlayBtn').textContent = state.favorites.includes(state.current) ? '❤️' : '🤍';
@@ -297,6 +353,7 @@
     $('resultMsg').textContent = msg || (win ? '干得漂亮！' : '再试一次吧～');
     $('resultScore').textContent = score;
     $('resultBest').textContent = '';
+    $('resultUser').textContent = '';
     $('resultOverlay').hidden = false;
     try {
       const r = await post('/api/scores', { game_id: id, score });
@@ -304,10 +361,19 @@
       const hist = state.recent[id] || (state.recent[id] = []);
       hist.push({ score, ts: Math.floor(Date.now() / 1000) });
       if (hist.length > 20) state.recent[id] = hist.slice(-20);
+      if (r.user) {
+        state.user = r.user;
+        state.users = state.users.map((u) => (u.id === r.user.id ? r.user : u));
+        renderUserSwitch();
+      }
       updateStatsUI(); $('hudBest').textContent = r.best;
       $('resultBest').textContent = r.is_new_best ? '🏆 新纪录！' : `历史最高 ${r.best}`;
+      if (state.user) $('resultUser').textContent = `${state.user.avatar} ${state.user.name} 的成绩已保存`;
       renderRecent(); renderTabs(); renderGrid();
-    } catch (_) { $('resultBest').textContent = '成绩同步失败'; }
+    } catch (_) {
+      $('resultBest').textContent = '成绩同步失败';
+      $('resultUser').textContent = '成绩未保存，请检查服务是否在运行';
+    }
   }
 
   function backToHub() {
@@ -432,18 +498,25 @@
     try { const saved = localStorage.getItem('smgames_difficulty'); if (saved) SM.setDifficulty(saved); } catch (_) {}
     syncDifficultyUI(); syncFxUI();
     try {
-      const [catalog, store] = await Promise.all([api('/api/games'), api('/api/scores')]);
+      const [catalog, usersInfo] = await Promise.all([api('/api/games'), api('/api/users')]);
       state.games = catalog.games;
-      state.scores = store.scores; state.plays = store.plays;
-      state.recent = store.recent || {};
-      state.favorites = store.favorites; state.totalPlays = store.total_plays;
+      state.users = usersInfo.users || [];
+      let want = null;
+      try { want = localStorage.getItem('smgames_user'); } catch (_) {}
+      const pick = (want && state.users.some((u) => u.id === want)) ? want : usersInfo.current;
+      state.user = state.users.find((u) => u.id === pick) || state.users[0] || null;
+      if (state.user && state.user.id !== usersInfo.current) {
+        try { await post('/api/users/select', { user_id: state.user.id }); } catch (_) {}
+      }
+      const store = await api('/api/scores');
+      applySnapshot(store);
       const registered = SM.registerDynamic(state.games);
       console.info(`已注册 ${registered} 款配置化游戏，总计 ${SM.ids().length} 款`);
     } catch (err) {
       console.error(err);
       $('resultLine').textContent = '无法连接后端服务，请以 python server.py 启动后再访问。';
     }
-    updateStatsUI(); renderRecent(); renderTabs(); renderSubTabs(); renderGrid();
+    updateStatsUI(); renderUserSwitch(); renderRecent(); renderTabs(); renderSubTabs(); renderGrid();
   }
   document.addEventListener('DOMContentLoaded', init);
 })();

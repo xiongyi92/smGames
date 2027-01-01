@@ -4,3 +4,5 @@ data/store.json
 data/*.tmp
 .DS_Store
 .workbuddy-ai/
+
+dist/

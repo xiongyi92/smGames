@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>小金游戏厅 · 9060 款即点即玩的学科与益智小游戏乐园</title>
+  <link rel="icon" href="/static/favicon.ico">
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
@@ -19,6 +20,7 @@
       </div>
     </div>
     <div class="top-actions">
+      <div class="user-switch" id="userSwitch" role="group" aria-label="切换玩家" title="切换玩家：成绩、收藏与最近玩过各自独立保存"></div>
       <label class="search-wrap">
         <span class="search-icon">🔍</span>
         <input id="searchInput" type="search" placeholder="搜游戏名、玩法或分类，如「加法」「贪吃蛇」「英语」…" autocomplete="off">
@@ -32,6 +34,7 @@
   <main id="hubView">
     <section class="hero">
       <div class="hero-copy">
+        <div class="hero-hello" id="heroHello">👋 欢迎回来</div>
         <div class="hero-badge" id="heroBadge">🎈 9060 款免安装游戏 · 8000 学科乐园 + 800 儿童专区 + 260 经典进阶</div>
         <h2 id="heroTitle">打开就开玩，<span>边玩边学更有趣</span></h2>
         <p id="heroDesc">物理实验、化学魔法、语文识字、数学思维、美术创作、科学探索，还有动作街机与儿童启蒙，共 9060 款零安装即开即玩；支持三档难度、开局详细规则、答对彩带庆祝，成绩与「最近玩过」自动保存。</p>
@@ -41,6 +44,7 @@
           <span>📖 每款都有详细规则</span>
           <span>🎉 答对彩带庆祝</span>
           <span>🕒 最近玩过一键续玩</span>
+          <span>👦 熊学宇 / 熊学浩 双人独立存档</span>
         </div>
         <div class="hero-actions">
           <button class="btn-primary hero-cta" id="heroRandomBtn">🎲 随机开玩一局</button>
@@ -85,6 +89,7 @@
           <small id="playEn"></small>
         </div>
       </div>
+      <div class="play-user" id="playUser"></div>
       <div class="play-hud">
         <div class="diff-switch" id="diffSwitch" title="游戏难度（影响速度、时限、生命与目标）">
           <button data-diff="easy">简单</button>
@@ -110,6 +115,7 @@
             <p id="resultMsg"></p>
             <div class="result-score">本局得分 <strong id="resultScore">0</strong></div>
             <div class="result-best" id="resultBest"></div>
+            <div class="result-user" id="resultUser"></div>
             <div class="result-actions">
               <button class="btn-primary" id="againBtn">再来一局</button>
               <button class="btn-ghost" id="resultBackBtn">返回大厅</button>
@@ -138,7 +144,7 @@
     </div>
   </section>
 
-  <footer class="footer">小金游戏厅 · HTML5 Canvas + Python 标准库打造，零第三方依赖 · 打开浏览器就能玩，成绩自动本地保存</footer>
+  <footer class="footer">小金游戏厅 · HTML5 Canvas + Python 标准库打造，零第三方依赖 · 熊学宇 / 熊学浩 两位玩家各自保存成绩、收藏与最近玩过 · 双击桌面快捷方式即可打开</footer>
 
   <script src="/static/js/engine.js"></script>
   <script src="/static/js/ext/fx_layer.js"></script>

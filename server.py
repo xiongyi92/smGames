@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""迷你游戏平台后端：Python 标准库 HTTP 服务 + JSON 持久化。
+"""迷你游戏平台后端：Python 标准库 HTTP 服务 + JSON 持久化（支持多玩家独立存档）。
 
 启动：python server.py [--host 127.0.0.1] [--port 8000]
 """
@@ -15,7 +15,7 @@ import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 ROOT = Path(__file__).resolve().parent
 STATIC_DIR = ROOT / "static"
@@ -23,14 +23,23 @@ CATALOG_FILE = ROOT / "games.json"
 DATA_DIR = ROOT / "data"
 STORE_FILE = DATA_DIR / "store.json"
 
+# 平台固定玩家：两位小朋友各自保存成绩、收藏与最近玩过
+USERS = [
+    {"id": "xiongxueyu", "name": "熊学宇", "avatar": "🦊", "color": "#4da3ff"},
+    {"id": "xiongxuehao", "name": "熊学浩", "avatar": "🐯", "color": "#ffa94d"},
+]
+USER_IDS = [u["id"] for u in USERS]
+DEFAULT_USER = USER_IDS[0]
+
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("application/json", ".json")
 mimetypes.add_type("image/svg+xml", ".svg")
+mimetypes.add_type("image/x-icon", ".ico")
 
 
 class Store:
-    """线程安全的 JSON 数据存储。"""
+    """线程安全的多用户 JSON 数据存储。"""
 
     def __init__(self, path: Path, valid_ids: set[str]):
         self.path = path
@@ -38,20 +47,56 @@ class Store:
         self.lock = threading.Lock()
         self.data = self._load()
 
+    # ---------- 结构 ----------
+    def _meta(self, user_id: str) -> dict:
+        return next((u for u in USERS if u["id"] == user_id), USERS[0])
+
+    def _empty_user(self, user_id: str) -> dict:
+        meta = self._meta(user_id)
+        return {
+            "id": meta["id"], "name": meta["name"], "avatar": meta["avatar"], "color": meta["color"],
+            "scores": {}, "plays": {}, "recent": {}, "favorites": [], "total_plays": 0,
+        }
+
     def _empty(self) -> dict:
-        return {"scores": {}, "plays": {}, "recent": {}, "favorites": [], "total_plays": 0}
+        return {
+            "version": 2,
+            "current": DEFAULT_USER,
+            "users": {uid: self._empty_user(uid) for uid in USER_IDS},
+        }
+
+    @staticmethod
+    def _merge_user(dst: dict, src: dict) -> None:
+        """把已保存的用户记录合并进默认结构，忽略类型异常字段。"""
+        for key in ("scores", "plays", "recent"):
+            if isinstance(src.get(key), dict):
+                dst[key] = src[key]
+        if isinstance(src.get("favorites"), list):
+            dst["favorites"] = [x for x in src["favorites"] if isinstance(x, str)]
+        if isinstance(src.get("total_plays"), int):
+            dst["total_plays"] = max(0, src["total_plays"])
 
     def _load(self) -> dict:
         data = self._empty()
-        if self.path.exists():
-            try:
-                loaded = json.loads(self.path.read_text(encoding="utf-8"))
-                if isinstance(loaded, dict):
-                    for key, default in data.items():
-                        if isinstance(loaded.get(key), type(default)):
-                            data[key] = loaded[key]
-            except (OSError, ValueError):
-                pass
+        if not self.path.exists():
+            return data
+        try:
+            loaded = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return data
+        if not isinstance(loaded, dict):
+            return data
+        if isinstance(loaded.get("users"), dict):
+            # 新版多用户存档
+            for uid in USER_IDS:
+                src = loaded["users"].get(uid)
+                if isinstance(src, dict):
+                    self._merge_user(data["users"][uid], src)
+            if loaded.get("current") in USER_IDS:
+                data["current"] = loaded["current"]
+        elif any(k in loaded for k in ("scores", "plays", "recent", "favorites")):
+            # 旧版单用户存档：整体迁移给第一位玩家（熊学宇），不丢历史记录
+            self._merge_user(data["users"][DEFAULT_USER], loaded)
         return data
 
     def save(self) -> None:
@@ -60,39 +105,89 @@ class Store:
         tmp.write_text(json.dumps(self.data, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(tmp, self.path)
 
-    def submit_score(self, game_id: str, score: float) -> dict:
+    # ---------- 用户 ----------
+    def resolve(self, user_id=None) -> str:
+        if isinstance(user_id, str) and user_id in self.data["users"]:
+            return user_id
+        cur = self.data.get("current")
+        return cur if cur in self.data["users"] else DEFAULT_USER
+
+    def user_meta(self, user_id: str) -> dict:
+        meta = self._meta(user_id)
+        u = self.data["users"][user_id]
+        return {
+            "id": user_id,
+            "name": meta["name"],
+            "avatar": meta["avatar"],
+            "color": meta["color"],
+            "total_plays": int(u.get("total_plays", 0)),
+            "games_played": len(u.get("plays", {})),
+            "favorites": len(u.get("favorites", [])),
+            "best_total": sum(int(v or 0) for v in u.get("scores", {}).values()),
+        }
+
+    def users_info(self) -> dict:
+        with self.lock:
+            return {"users": [self.user_meta(uid) for uid in USER_IDS], "current": self.data["current"]}
+
+    def select_user(self, user_id: str) -> dict:
+        uid = self.resolve(user_id)
+        with self.lock:
+            self.data["current"] = uid
+            self.save()
+        return self.snapshot(uid)
+
+    def clear_user(self, user_id: str) -> dict:
+        uid = self.resolve(user_id)
+        with self.lock:
+            self.data["users"][uid] = self._empty_user(uid)
+            self.save()
+        return self.snapshot(uid)
+
+    # ---------- 记录 ----------
+    def submit_score(self, user_id: str, game_id: str, score: float) -> dict:
+        uid = self.resolve(user_id)
         score = max(0, min(10_000_000, int(round(score))))
         with self.lock:
-            prev = int(self.data["scores"].get(game_id, 0))
-            self.data["scores"][game_id] = max(prev, score)
-            self.data["plays"][game_id] = int(self.data["plays"].get(game_id, 0)) + 1
-            self.data["total_plays"] = int(self.data["total_plays"]) + 1
-            recent = self.data["recent"].setdefault(game_id, [])
+            user = self.data["users"][uid]
+            prev = int(user["scores"].get(game_id, 0))
+            user["scores"][game_id] = max(prev, score)
+            user["plays"][game_id] = int(user["plays"].get(game_id, 0)) + 1
+            user["total_plays"] = int(user["total_plays"]) + 1
+            recent = user["recent"].setdefault(game_id, [])
             recent.append({"score": score, "ts": int(time.time())})
-            self.data["recent"][game_id] = recent[-20:]
+            user["recent"][game_id] = recent[-20:]
             self.save()
             return {
+                "user": self.user_meta(uid),
                 "game_id": game_id,
                 "score": score,
-                "best": self.data["scores"][game_id],
-                "plays": self.data["plays"][game_id],
+                "best": user["scores"][game_id],
+                "plays": user["plays"][game_id],
                 "is_new_best": score > prev,
             }
 
-    def toggle_favorite(self, game_id: str, favorite: bool) -> dict:
+    def toggle_favorite(self, user_id: str, game_id: str, favorite: bool) -> dict:
+        uid = self.resolve(user_id)
         with self.lock:
-            favs = list(self.data["favorites"])
+            user = self.data["users"][uid]
+            favs = list(user["favorites"])
             if favorite and game_id not in favs:
                 favs.append(game_id)
             elif not favorite and game_id in favs:
                 favs.remove(game_id)
-            self.data["favorites"] = favs
+            user["favorites"] = favs
             self.save()
-            return {"favorites": favs}
+            return {"user": self.user_meta(uid), "favorites": favs}
 
-    def snapshot(self) -> dict:
+    def snapshot(self, user_id=None) -> dict:
+        uid = self.resolve(user_id)
         with self.lock:
-            return json.loads(json.dumps(self.data))
+            snap = json.loads(json.dumps(self.data["users"][uid]))
+            snap["user"] = self.user_meta(uid)
+            snap["users"] = [self.user_meta(u) for u in USER_IDS]
+            snap["current"] = uid
+            return snap
 
 
 def load_catalog() -> list[dict]:
@@ -105,7 +200,7 @@ class Handler(BaseHTTPRequestHandler):
     catalog: list[dict]
     catalog_map: dict[str, dict]
 
-    server_version = "MiniGamePlatform/1.0"
+    server_version = "MiniGamePlatform/2.0"
 
     def log_message(self, fmt: str, *args) -> None:
         if os.environ.get("SMGAMES_QUIET") != "1":
@@ -132,7 +227,20 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0") or 0)
         if length <= 0 or length > 64 * 1024:
             raise ValueError("请求体为空或过大")
-        return json.loads(self.rfile.read(length).decode("utf-8"))
+        data = json.loads(self.rfile.read(length).decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("请求体必须是 JSON 对象")
+        return data
+
+    def _req_user(self, payload: dict | None = None) -> str:
+        """当前请求对应的玩家：?user= 参数 > X-User-Id 请求头 > 请求体 > 服务端当前玩家。"""
+        query = parse_qs(urlparse(self.path).query)
+        uid = (query.get("user") or [None])[0]
+        if not uid:
+            uid = self.headers.get("X-User-Id")
+        if not uid and isinstance(payload, dict):
+            uid = payload.get("user") or payload.get("user_id")
+        return self.store.resolve(uid)
 
     def do_HEAD(self) -> None:
         self.do_GET()
@@ -140,14 +248,17 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         path = unquote(urlparse(self.path).path)
         if path == "/api/health":
-            return self._json({"status": "ok", "games": len(self.catalog)})
+            return self._json({"status": "ok", "games": len(self.catalog), "users": len(USER_IDS)})
         if path == "/api/games":
             return self._json({"games": self.catalog, "count": len(self.catalog)})
+        if path == "/api/users":
+            return self._json(self.store.users_info())
         if path == "/api/scores":
-            return self._json(self.store.snapshot())
+            return self._json(self.store.snapshot(self._req_user()))
         if path == "/api/stats":
-            snap = self.store.snapshot()
+            snap = self.store.snapshot(self._req_user())
             return self._json({
+                "user": snap["user"],
                 "total_plays": snap["total_plays"],
                 "games_played": len(snap["plays"]),
                 "favorites": len(snap["favorites"]),
@@ -157,20 +268,24 @@ class Handler(BaseHTTPRequestHandler):
             game_id = path.split("/", 3)[-1]
             if game_id not in self.catalog_map:
                 return self._error(HTTPStatus.NOT_FOUND, "游戏不存在")
-            snap = self.store.snapshot()
+            snap = self.store.snapshot(self._req_user())
             return self._json({
+                "user": snap["user"],
                 "game_id": game_id,
                 "best": snap["scores"].get(game_id, 0),
                 "plays": snap["plays"].get(game_id, 0),
                 "recent": snap["recent"].get(game_id, []),
             })
         if path == "/api/favorites":
-            return self._json({"favorites": self.store.snapshot()["favorites"]})
+            snap = self.store.snapshot(self._req_user())
+            return self._json({"user": snap["user"], "favorites": snap["favorites"]})
 
         if path == "/" or path == "/index.html":
             rel = Path("index.html")
         elif path.startswith("/static/"):
             rel = Path(path[len("/static/"):])
+        elif path == "/favicon.ico":
+            rel = Path("favicon.ico")
         else:
             return self._error(HTTPStatus.NOT_FOUND, "未找到资源")
 
@@ -194,6 +309,18 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, UnicodeDecodeError):
             return self._error(HTTPStatus.BAD_REQUEST, "无效的 JSON 请求体")
 
+        if path == "/api/users/select":
+            uid = str(payload.get("user_id", ""))
+            if uid not in USER_IDS:
+                return self._error(HTTPStatus.BAD_REQUEST, "玩家不存在")
+            return self._json(self.store.select_user(uid))
+
+        if path == "/api/users/clear":
+            uid = str(payload.get("user_id", ""))
+            if uid not in USER_IDS:
+                return self._error(HTTPStatus.BAD_REQUEST, "玩家不存在")
+            return self._json(self.store.clear_user(uid))
+
         if path == "/api/scores":
             game_id = str(payload.get("game_id", ""))
             if game_id not in self.catalog_map:
@@ -202,15 +329,25 @@ class Handler(BaseHTTPRequestHandler):
                 score = float(payload.get("score", 0))
             except (TypeError, ValueError):
                 return self._error(HTTPStatus.BAD_REQUEST, "分数无效")
-            return self._json(self.store.submit_score(game_id, score))
+            return self._json(self.store.submit_score(self._req_user(payload), game_id, score))
 
         if path == "/api/favorites":
             game_id = str(payload.get("game_id", ""))
             if game_id not in self.catalog_map:
                 return self._error(HTTPStatus.BAD_REQUEST, "游戏不存在")
-            return self._json(self.store.toggle_favorite(game_id, bool(payload.get("favorite", True))))
+            return self._json(self.store.toggle_favorite(self._req_user(payload), game_id, bool(payload.get("favorite", True))))
 
         return self._error(HTTPStatus.NOT_FOUND, "接口不存在")
+
+
+def build_server(host: str, port: int, store_file: Path | None = None) -> ThreadingHTTPServer:
+    """创建并返回已绑定端口的 HTTP 服务（供 main 与 launcher 复用）。"""
+    catalog = load_catalog()
+    Handler.catalog = catalog
+    Handler.catalog_map = {g["id"]: g for g in catalog}
+    Handler.store = Store(store_file or STORE_FILE, set(Handler.catalog_map))
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    return ThreadingHTTPServer((host, port), Handler)
 
 
 def main() -> None:
@@ -219,14 +356,8 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")))
     args = parser.parse_args()
 
-    catalog = load_catalog()
-    Handler.catalog = catalog
-    Handler.catalog_map = {g["id"]: g for g in catalog}
-    Handler.store = Store(STORE_FILE, set(Handler.catalog_map))
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-
-    server = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"迷你游戏平台已启动：http://{args.host}:{args.port}  （共 {len(catalog)} 款游戏）", flush=True)
+    server = build_server(args.host, args.port)
+    print(f"小金游戏厅已启动：http://{args.host}:{args.port}  （共 {len(Handler.catalog)} 款游戏 · {len(USERS)} 位玩家）", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
