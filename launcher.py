@@ -55,6 +55,17 @@ def pick_port(host: str, preferred: int) -> int:
     return preferred
 
 
+def lan_ip() -> str:
+    """取本机在局域网中的 IPv4 地址，取不到则返回空串。"""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            ip = s.getsockname()[0]
+        return "" if ip.startswith("127.") else ip
+    except Exception:
+        return ""
+
+
 def open_when_ready(url: str, host: str, port: int, timeout: float = 20.0) -> None:
     """后台等待服务就绪后打开浏览器，避免浏览器抢在服务前面。"""
     def run() -> None:
@@ -81,7 +92,8 @@ def set_title(title: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="小金游戏厅启动器")
-    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--host", default="0.0.0.0", help="监听地址，默认 0.0.0.0 供局域网访问")
+    parser.add_argument("--browse-host", default="127.0.0.1", help="本机浏览器访问地址")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--no-browser", action="store_true", help="只启动服务，不自动打开浏览器")
     args = parser.parse_args()
@@ -93,8 +105,8 @@ def main() -> int:
         return 1
 
     # 1) 已有实例：直接打开浏览器
-    if probe(args.host, args.port):
-        url = f"http://{args.host}:{args.port}/"
+    if probe(args.browse_host, args.port):
+        url = f"http://{args.browse_host}:{args.port}/"
         print(f"小金游戏厅已经在运行：{url}")
         if not args.no_browser:
             try:
@@ -105,17 +117,20 @@ def main() -> int:
 
     # 2) 选择端口：默认 8000，被其它程序占用则顺延
     port = args.port if port_free(args.host, args.port) else pick_port(args.host, args.port + 1)
-    url = f"http://{args.host}:{port}/"
+    url = f"http://{args.browse_host}:{port}/"
 
     print("=" * 52)
     print("  小金游戏厅 正在启动，请稍候 ...")
     print(f"  游戏地址：{url}")
+    ip = lan_ip()
+    if args.host in ("0.0.0.0", "") and ip:
+        print(f"  局域网访问：http://{ip}:{port}/  （手机 / 其他电脑）")
     print("  浏览器会自动打开；想退出时，关闭本窗口即可。")
     print("  提示：两位玩家（熊学宇 / 熊学浩）记录各自独立保存。")
     print("=" * 52, flush=True)
 
     if not args.no_browser:
-        open_when_ready(url, args.host, port)
+        open_when_ready(url, args.browse_host, port)
 
     # 3) 在当前进程内启动服务：关闭窗口即退出
     import server  # 同目录的 server.py
