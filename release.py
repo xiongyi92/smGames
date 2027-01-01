@@ -81,26 +81,6 @@ def push() -> bool:
     return r.returncode == 0
 
 
-def existing_shortcut_python() -> Path | None:
-    """沿用现有桌面快捷方式指向的 python.exe，避免换成本次运行的临时解释器。"""
-    desk = installer.shell_folder("Desktop")
-    if not desk:
-        return None
-    lnk = desk / installer.SHORTCUT_NAME
-    if not lnk.is_file():
-        return None
-    script = (
-        "$ws = New-Object -ComObject WScript.Shell; "
-        f"$s = $ws.CreateShortcut({installer.ps_quote(str(lnk))}); $s.TargetPath"
-    )
-    ok, out = installer.run_powershell(script)
-    if ok and out:
-        target = Path(out.splitlines()[-1].strip())
-        if target.is_file():
-            return target
-    return None
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description="小金游戏厅一键发布")
     parser.add_argument("-m", "--message", default=DEFAULT_MESSAGE, help="Git 提交说明")
@@ -130,7 +110,7 @@ def main() -> int:
         pkg = pack_release.build()
 
     if not args.no_install:
-        python = Path(args.python) if args.python else existing_shortcut_python()
+        python = Path(args.python) if args.python else installer.existing_shortcut_python()
         if python and not python.is_file():
             python = None
         print(f"· 快捷方式使用 Python：{python or sys.executable}")

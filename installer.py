@@ -84,6 +84,26 @@ def make_shortcut(lnk: Path, target: Path, arguments: str, workdir: Path, icon: 
     return ok and "OK" in out and "MISSING" not in out
 
 
+def existing_shortcut_python() -> Path | None:
+    """读取现有桌面快捷方式使用的 python.exe，避免换成临时解释器。"""
+    desk = shell_folder("Desktop")
+    if not desk:
+        return None
+    lnk = desk / SHORTCUT_NAME
+    if not lnk.is_file():
+        return None
+    script = (
+        "$ws = New-Object -ComObject WScript.Shell; "
+        f"$s = $ws.CreateShortcut({ps_quote(str(lnk))}); $s.TargetPath"
+    )
+    ok, out = run_powershell(script)
+    if ok and out:
+        target = Path(out.splitlines()[-1].strip())
+        if target.is_file():
+            return target
+    return None
+
+
 def ask(prompt: str, default_yes: bool = True) -> bool:
     if not sys.stdin or not sys.stdin.isatty():
         return default_yes

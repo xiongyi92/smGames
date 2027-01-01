@@ -98,7 +98,7 @@ smGames/
 ├─ server.py                  # 本地 HTTP 服务 + JSON 存档（Python 标准库）
 ├─ launcher.py                # 双击启动器：找空闲端口并打开浏览器
 ├─ installer.py               # 安装 / 卸载与桌面快捷方式
-├─ pack_release.py            # 打包 dist/小金游戏厅-安装包.zip
+├─ pack_release.py            # 打包 zip，并更新安装目录与桌面 / 开始菜单快捷方式
 ├─ release.py                 # 一键发布：提交 → 推送 → 打包 → 更新快捷方式
 ├─ make_icon.py               # 生成金色硬币图标
 ├─ generate_catalog.py        # 生成完整 17860 款目录
@@ -133,16 +133,20 @@ python generate_edu_catalog.py
 ## 打包与发布
 
 ```bash
-# 只打包：生成 dist/小金游戏厅-安装包.zip
+# 打包：生成 dist/小金游戏厅-安装包.zip，并更新安装目录、桌面 / 开始菜单快捷方式
 python pack_release.py
+
+# 只生成安装包，不安装、不动快捷方式
+python pack_release.py --no-install
 
 # 一键发布：提交 → 推送 → 重新打包 → 更新安装目录 → 重建桌面 / 开始菜单快捷方式
 python release.py -m "feat: 本次改动说明"
 ```
 
-`release.py` 会沿用现有桌面快捷方式里登记的 Python 解释器（可用 `--python` 指定），
-重新安装时保留 `data/store.json` 里的两位玩家记录。常用开关：`--no-commit`、`--no-push`、
-`--no-pack`、`--no-install`。推送时会自动读取 Windows 系统代理，直连失败再切直连重试。
+`pack_release.py` 与 `release.py` 都会沿用现有桌面快捷方式里登记的 Python 解释器（可用
+`--python` 指定），重新安装时保留 `data/store.json` 里的两位玩家记录。`release.py` 常用开关：
+`--no-commit`、`--no-push`、`--no-pack`、`--no-install`。推送时会自动读取 Windows 系统代理，
+直连失败再切直连重试。
 
 ## 测试
 
