@@ -37,7 +37,9 @@ window.SM.Wiki = (function () {
     ['手机或平板可以玩吗？',
       '可以。用 --host 0.0.0.0 启动后，同一 Wi-Fi 下的手机、平板访问电脑的局域网地址即可；所有游戏都支持触摸操作。'],
     ['游戏厅需要联网吗？',
-      '不需要。25060 款游戏、语音引导与童趣特效全部在本地运行，完全离线可用。'],
+      '不需要。33060 款游戏、语音引导与童趣特效全部在本地运行，完全离线可用。'],
+    ['应用题怎么作答？',
+      '「应用题 8000」按一至六年级分成六个子分类，每题独立题干。四选一的题点答案卡片或按 1~4；输入题用数字键盘或键盘输入（支持小数点与退格），按 Enter 或点「提交」。答对后展示分步解析，答错会扣 1 颗爱心并给出思路提示，3 次机会用完后公布答案。'],
   ];
 
   const ENG_GROUPS = [
@@ -45,12 +47,14 @@ window.SM.Wiki = (function () {
     ['advance', '🔥 进阶玩法', '25 套引擎 · 200 款'],
     ['kids', '🧸 儿童玩法', '20 套引擎 · 8000 款（16 学段）'],
     ['edu', '🔬 学科玩法', '101 套引擎 · 16800 款'],
+    ['word', '📝 应用题', '1 套引擎 · 8000 款（6 个年级）'],
   ];
 
   function engineGroupOf(engine) {
     if (!engine) return 'classic';
     if (engine.indexOf('g-') === 0) return 'advance';
     if (engine.indexOf('k-') === 0) return 'kids';
+    if (engine.indexOf('w-') === 0) return 'word';
     return 'edu';
   }
 
@@ -64,7 +68,7 @@ window.SM.Wiki = (function () {
   function quickstartSec() {
     return sec('quickstart', '🚀', '快速上手', `
       <div class="wiki-steps">
-        <div class="wiki-step"><b>1</b><h4>挑一款想玩的</h4><p>大厅里用分类标签（全部 / 学科乐园 / 儿童专区 / 经典 / 进阶 / 我的收藏）筛选，或在搜索框输入「加法」「贪吃蛇」「古诗」，也可以点 🎲 随机开玩。</p></div>
+        <div class="wiki-step"><b>1</b><h4>挑一款想玩的</h4><p>大厅里用分类标签（全部 / 学科乐园 / 儿童专区 / 应用题 / 经典 / 进阶 / 我的收藏）筛选，或在搜索框输入「加法」「贪吃蛇」「古诗」，也可以点 🎲 随机开玩。</p></div>
         <div class="wiki-step"><b>2</b><h4>看懂规则卡</h4><p>进入游戏会弹出规则卡，写清目标、步骤、得分、通关与失败条件，并自动朗读。点「我知道啦，开始玩！」或按 Enter / 空格 / Esc 关闭。</p></div>
         <div class="wiki-step"><b>3</b><h4>放心玩，记录自动存</h4><p>结算时成绩自动保存到当前玩家名下，并出现在大厅的「最近玩过」里，点一下就能续玩；最高分会一直保留。</p></div>
       </div>
@@ -74,7 +78,7 @@ window.SM.Wiki = (function () {
   function tourSec() {
     const cards = [
       ['🧭 顶栏', '左边是品牌与首页入口；右边依次是玩家切换（熊学宇 / 熊学浩）、搜索框、🎲 随机、🔊 静音、🗣️ 语音开关、⛶ 整个平台全屏、📚 百科，以及累计对局数。'],
-      ['🏠 首页 Hero', '显示当前玩家的欢迎语与对局/收藏数，三个大按钮：随机开玩一局、去学科乐园、去儿童专区；底部三块统计：款数、累计对局、我的收藏。'],
+      ['🏠 首页 Hero', '显示当前玩家的欢迎语与对局/收藏数，四个大按钮：随机开玩一局、去学科乐园、去儿童专区、去应用题；底部三块统计：款数、累计对局、我的收藏。'],
       ['🕒 最近玩过', '按最新游玩时间倒序排列，最新的一张带「最新」角标；显示最高分、游玩次数与上次得分，点卡片直接重玩。'],
       ['🗂 分类与子分类', '一级标签切换大分区，二级标签切换学科或主题；每个标签右侧都有游戏数量，切换后自动回到第一页。'],
       ['🎴 游戏卡片', '卡片上能看到图标、中英文名、一句话玩法、分类与星级、最高分或已玩次数、当前难度徽章，右上角的 ❤️ 可以收藏。'],
@@ -116,7 +120,7 @@ window.SM.Wiki = (function () {
     const chips = ['⭐ 得分浮星', '🔥 连击提示', '🎉 通关彩带', '✨ 答对星光', '🐣 小黄鸡吉祥物', '🎊 关卡横幅', '🌈 动态糖果边框', '🏅 连击徽章', '🎵 和弦音效'];
     return sec('fx', '✨', '童趣特效', `
       <div class="wiki-chips">${chips.map((c) => `<span>${c}</span>`).join('')}</div>
-      <p class="wiki-p">全部 25060 款游戏共用一层童趣特效：得分时冒出星星与加分数字，连续答对触发连击，通关时彩带、星光与光环一起上，还有小黄鸡在场边加油。游玩页「✨ 特效」可以随时开关，关闭后大厅的漂浮装饰也会安静下来、结算直接显示不等待动画；系统开启「减弱动画」时同样会自动收敛。</p>`);
+      <p class="wiki-p">全部 33060 款游戏共用一层童趣特效：得分时冒出星星与加分数字，连续答对触发连击，通关时彩带、星光与光环一起上，还有小黄鸡在场边加油。游玩页「✨ 特效」可以随时开关，关闭后大厅的漂浮装饰也会安静下来、结算直接显示不等待动画；系统开启「减弱动画」时同样会自动收敛。</p>`);
   }
 
   function playersSec() {
@@ -171,12 +175,12 @@ window.SM.Wiki = (function () {
       </article>`;
     }).join('');
     return sec('catalog', '🗂', '分类图鉴', `
-      <p class="wiki-p">按分区浏览全部 21 个子分类，点任意标签直接进入大厅对应分组。</p>
+      <p class="wiki-p">按分区浏览全部 ${allCats.length} 个子分类，点任意标签直接进入大厅对应分组。</p>
       <div class="wiki-cats">${cards}</div>`);
   }
 
   function buildEngineData(ctx) {
-    const buckets = { classic: new Map(), advance: new Map(), kids: new Map(), edu: new Map() };
+    const buckets = { classic: new Map(), advance: new Map(), kids: new Map(), edu: new Map(), word: new Map() };
     for (const g of ctx.games) {
       const grp = engineGroupOf(g.engine);
       const key = g.engine || ('classic:' + g.category);
@@ -255,7 +259,7 @@ window.SM.Wiki = (function () {
           <div class="wiki-hero-copy">
             <div class="wiki-badge">📚 小金游戏厅 · 玩法百科</div>
             <h1>不会玩？先来这里翻一翻</h1>
-            <p>25060 款游戏怎么挑、三档难度差在哪、语音引导怎么开、两位玩家的记录怎么存，还有 ${engineTotal} 套玩法的规则速查，全部写在这里。</p>
+            <p>33060 款游戏怎么挑、三档难度差在哪、语音引导怎么开、两位玩家的记录怎么存，还有 ${engineTotal} 套玩法的规则速查，全部写在这里。</p>
           </div>
           <div class="wiki-hero-stats">
             <div><strong>${ctx.games.length}</strong><span>款游戏</span></div>

@@ -125,6 +125,10 @@ body.kids-hub .hero-features span {
   background: linear-gradient(90deg, #ffd166, #f78c6b);
   color: #2a1706;
 }
+.tab-word {
+  background: linear-gradient(90deg, #74c0fc, #63e6be);
+  color: #093a33;
+}
 .subtabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
 .subtabs[hidden] { display: none; }
 .subtab {
@@ -320,6 +324,10 @@ body.kids-hub .tab-kids.active {
   background: linear-gradient(90deg, #ff6b6b, #ffa94d, #ffd43b);
   color: #fff; box-shadow: 0 8px 22px rgba(255, 107, 107, .35);
 }
+body.kids-hub .tab-word.active {
+  background: linear-gradient(90deg, #4dabf7, #38d9a9);
+  color: #fff; box-shadow: 0 8px 22px rgba(77, 171, 247, .35);
+}
 body.kids-hub .subtab.active {
   background: linear-gradient(90deg, #f06595, #ffa94d); color: #fff; border-color: transparent;
 }
@@ -348,6 +356,28 @@ body.kids-hub .subtab.active {
 .card[data-cat^="kids-"] .card-meta { color: #62779f; }
 .card[data-cat^="kids-"] .card-tag { background: rgba(255, 255, 255, .7); }
 .card[data-cat^="kids-"] .stars { color: #ff922b; }
+
+/* 分年级应用题卡片：清爽蓝绿 */
+.card[data-cat^="word-"] {
+  background: linear-gradient(155deg, #f4fbff, #e6fcf5);
+  border-color: rgba(255, 255, 255, .75);
+}
+.card[data-cat^="word-"]:hover {
+  transform: translateY(-6px) rotate(-.6deg);
+  border-color: rgba(255, 255, 255, .95);
+  box-shadow: 0 18px 36px rgba(96, 150, 180, .24);
+}
+.card[data-cat^="word-"] .card-icon {
+  font-size: 30px; width: 54px; height: 54px; border-radius: 17px;
+  background: rgba(255, 255, 255, .88); border-color: rgba(255, 255, 255, .95);
+  box-shadow: 0 5px 14px rgba(96, 150, 180, .16);
+}
+.card[data-cat^="word-"] h3 { color: #1b3a57; }
+.card[data-cat^="word-"] .card-en,
+.card[data-cat^="word-"] .card-desc,
+.card[data-cat^="word-"] .card-meta { color: #5b7591; }
+.card[data-cat^="word-"] .card-tag { background: rgba(255, 255, 255, .7); }
+.card[data-cat^="word-"] .stars { color: #0ca678; }
 
 /* 儿童游戏游玩页：糖果相框与明快结算卡 */
 body.kids-mode .play-header {

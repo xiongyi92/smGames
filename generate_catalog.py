@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""生成完整游戏目录 games.json：基础 60 款 + 进阶 200 款 + 儿童 8000 款 + 学科 16800 款 = 25060 款。
+"""生成完整游戏目录 games.json：基础 60 款 + 进阶 200 款 + 儿童 8000 款 + 学科 16800 款
++ 小学数学应用题 8000 款 = 33060 款。
 
 基础目录来自 catalog_base.json；扩展游戏采用「引擎 + 规则/内容配置」架构，
 由 static/js/ext/*.js 中的共享引擎动态注册，保证每款游戏都可玩且规则/题目不同。
-学科部分由 generate_edu_catalog.build_edu 生成，并统一做重复条目合并。
+学科部分由 generate_edu_catalog.build_edu 生成，应用题由 generate_word_catalog.build_words
+生成，最后统一做重复条目合并。
 """
 
 from __future__ import annotations
@@ -643,6 +645,9 @@ def build():
 
     from generate_edu_catalog import build_edu, merge_duplicates
     games, merged = merge_duplicates(build_edu(games))
+
+    from generate_word_catalog import build_words
+    games = build_words(games)
 
     out = ROOT / "games.json"
     out.write_text(json.dumps(games, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

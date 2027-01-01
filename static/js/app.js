@@ -1,11 +1,12 @@
-/* 平台主程序：25060 款游戏大厅、动态引擎注册、成绩与收藏持久化 */
+/* 平台主程序：33060 款游戏大厅、动态引擎注册、成绩与收藏持久化 */
 (function () {
   const $ = (id) => document.getElementById(id);
   const CLASSIC = ['action', 'puzzle', 'memory', 'reflex', 'strategy', 'casual'];
   const ADVANCE = ['advance', 'classic', 'brain'];
   const KIDS = ['kids-math', 'kids-chinese', 'kids-english', 'kids-cognition', 'kids-play'];
   const EDU = ['edu-physics', 'edu-chemistry', 'edu-biology', 'edu-chinese', 'edu-math', 'edu-art', 'edu-science'];
-  const CHILD_CATS = [...KIDS, ...EDU];
+  const WORD = ['word-g1', 'word-g2', 'word-g3', 'word-g4', 'word-g5', 'word-g6'];
+  const CHILD_CATS = [...KIDS, ...EDU, ...WORD];
   const CAT_INFO = {
     action: ['动作街机', '🚀'], puzzle: ['益智逻辑', '🧩'], memory: ['记忆脑力', '🧠'],
     reflex: ['反应挑战', '⚡'], strategy: ['棋牌策略', '♟️'], casual: ['休闲技巧', '🎯'],
@@ -16,12 +17,16 @@
     'edu-chinese': ['语文王国', '📚'], 'edu-math': ['数学思维', '🧮'],
     'edu-art': ['美术创意', '🎨'], 'edu-science': ['科学探索', '🌍'],
     'edu-biology': ['生物乐园', '🧬'],
+    'word-g1': ['一年级应用题', '1️⃣'], 'word-g2': ['二年级应用题', '2️⃣'],
+    'word-g3': ['三年级应用题', '3️⃣'], 'word-g4': ['四年级应用题', '4️⃣'],
+    'word-g5': ['五年级应用题', '5️⃣'], 'word-g6': ['六年级应用题', '6️⃣'],
   };
   const CAT_NAMES = Object.fromEntries(Object.entries(CAT_INFO).map(([k, v]) => [k, v[0]]));
   const GROUPS = [
     { id: 'all', name: '全部游戏', icon: '🎮', cats: null },
     { id: 'edu', name: '学科乐园 16800', icon: '🔬', cats: EDU },
     { id: 'kids', name: '儿童专区 8000', icon: '🧸', cats: KIDS },
+    { id: 'word', name: '应用题 8000', icon: '📝', cats: WORD },
     { id: 'classic', name: '经典 60', icon: '✨', cats: CLASSIC },
     { id: 'advance', name: '进阶 200', icon: '🔥', cats: ADVANCE },
     { id: 'favorites', name: '我的收藏', icon: '❤️', cats: null },
@@ -65,6 +70,7 @@
     if (CLASSIC.includes(cat)) return 'classic';
     if (ADVANCE.includes(cat)) return 'advance';
     if (KIDS.includes(cat)) return 'kids';
+    if (WORD.includes(cat)) return 'word';
     if (EDU.includes(cat)) return 'edu';
     return 'all';
   }
@@ -132,6 +138,7 @@
   function updateHeroCopy() {
     const kids = state.group === 'kids';
     const edu = state.group === 'edu';
+    const word = state.group === 'word';
     const u = state.user;
     if ($('heroHello')) {
       $('heroHello').textContent = u
@@ -144,30 +151,40 @@
       $('heroDesc').textContent = '把课堂知识变成 16800 款可动手的互动小游戏：投篮学重力、调电路点灯泡、配试剂调颜色、认动物排食物链、接古诗算周长、画对称涂像素；20 个童趣主题 × 10 种玩法模式，三档难度循序渐进，答对还有彩带庆祝与小黄鸡加油，还会用语音把规则和鼓励读出来！';
       $('heroEduBtn').textContent = '🎲 随机玩一款学科游戏';
       $('heroKidsBtn').textContent = '🧸 去儿童专区';
+      $('heroWordBtn').textContent = '📝 去应用题';
     } else if (kids) {
       $('heroBadge').textContent = '🧸 儿童专区 8000 款 · 幼儿园到六年级 · 数学 / 语文 / 英语 / 认知 / 乐园';
       $('heroTitle').innerHTML = '边玩边学，<span>答对就有彩带烟花</span>';
       $('heroDesc').textContent = '专为孩子设计的 8000 款启蒙小游戏：从幼儿园小班到六年级下共 16 个学段，看图数数、拼音识字、单词拼写、颜色形状、翻牌拼图、涂色迷宫；数学数字范围随年级逐步放大，三档难度循序渐进，吉祥物小黄鸡陪着一起闯关，答对还有彩带、星光与连击徽章，语音小老师会读规则、念题目、夸宝贝！';
       $('heroEduBtn').textContent = '🔬 去学科乐园';
       $('heroKidsBtn').textContent = '🎲 随机玩一款儿童游戏';
-    } else {
-      $('heroBadge').textContent = '🎈 25060 款免安装游戏 · 16800 学科乐园 + 8000 儿童专区 + 260 经典进阶';
-      $('heroTitle').innerHTML = '打开就开玩，<span>边玩边学更有趣</span>';
-      $('heroDesc').textContent = '物理实验、化学魔法、生物探秘、语文识字、数学思维、美术创作、科学探索，还有动作街机与幼儿园到六年级的儿童启蒙，共 25060 款零安装即开即玩；支持三档难度、开局详细规则、语音朗读引导、答对彩带庆祝，成绩与「最近玩过」自动保存。';
+      $('heroWordBtn').textContent = '📝 去应用题';
+    } else if (word) {
+      $('heroBadge').textContent = '📝 小学数学应用题 8000 道 · 一年级到六年级 · 62 类题型 · 每题都有分步解析';
+      $('heroTitle').innerHTML = '读题、列式、作答，<span>把应用题变成闯关</span>';
+      $('heroDesc').textContent = '按年级划分的 8000 道小学数学应用题：一年级加减与比多比少，二年级乘除与单位换算，三年级周长面积与有余数除法，四年级速度总价与鸡兔同笼，五年级小数、面积与相遇问题，六年级分数、百分数、圆与圆柱圆锥。每题独立成关，支持选择或数字键盘作答，答对后展示分步解析，通关倒数 5 秒自动进入下一题。';
       $('heroEduBtn').textContent = '🔬 去学科乐园';
       $('heroKidsBtn').textContent = '🧸 去儿童专区';
+      $('heroWordBtn').textContent = '🎲 随机做一道应用题';
+    } else {
+      $('heroBadge').textContent = '🎈 33060 款免安装游戏 · 16800 学科乐园 + 8000 儿童专区 + 8000 应用题 + 260 经典进阶';
+      $('heroTitle').innerHTML = '打开就开玩，<span>边玩边学更有趣</span>';
+      $('heroDesc').textContent = '物理实验、化学魔法、生物探秘、语文识字、数学思维、美术创作、科学探索，还有动作街机、幼儿园到六年级的儿童启蒙与 8000 道分年级数学应用题，共 33060 款零安装即开即玩；支持三档难度、开局详细规则、语音朗读引导、答对彩带庆祝，成绩与「最近玩过」自动保存。';
+      $('heroEduBtn').textContent = '🔬 去学科乐园';
+      $('heroKidsBtn').textContent = '🧸 去儿童专区';
+      $('heroWordBtn').textContent = '📝 去应用题';
     }
   }
 
   function renderTabs() {
-    document.body.classList.toggle('kids-hub', state.group === 'kids');
+    document.body.classList.toggle('kids-hub', state.group === 'kids' || state.group === 'word');
     document.body.classList.toggle('edu-hub', state.group === 'edu');
     document.body.classList.toggle('fx-off-hub', !!(SM.Fx && !SM.Fx.isEnabled()));
     updateHeroCopy();
     $('categoryTabs').innerHTML = GROUPS.map((grp) => {
       const count = grp.id === 'favorites' ? state.favorites.length
         : grp.cats ? state.games.filter(g => grp.cats.includes(g.category)).length : state.games.length;
-      const cls = `tab ${state.group === grp.id ? 'active' : ''} ${grp.id === 'kids' || grp.id === 'edu' ? 'tab-kids' : ''} ${grp.id === 'edu' ? 'tab-edu' : ''}`;
+      const cls = `tab ${state.group === grp.id ? 'active' : ''} ${grp.id === 'kids' || grp.id === 'edu' ? 'tab-kids' : ''} ${grp.id === 'edu' ? 'tab-edu' : ''} ${grp.id === 'word' ? 'tab-word' : ''}`;
       return `<button class="${cls}" data-group="${grp.id}">${grp.icon} ${grp.name}<span class="num">${count}</span></button>`;
     }).join('');
     $('categoryTabs').querySelectorAll('.tab').forEach((b) => {
@@ -885,6 +902,11 @@
     };
     $('heroKidsBtn').onclick = () => {
       state.group = 'kids'; state.filter = 'all'; state.shown = PAGE;
+      document.getElementById('categoryTabs').scrollIntoView?.({ behavior: 'smooth' });
+      renderTabs(); renderSubTabs(); renderGrid();
+    };
+    $('heroWordBtn').onclick = () => {
+      state.group = 'word'; state.filter = 'all'; state.shown = PAGE;
       document.getElementById('categoryTabs').scrollIntoView?.({ behavior: 'smooth' });
       renderTabs(); renderSubTabs(); renderGrid();
     };

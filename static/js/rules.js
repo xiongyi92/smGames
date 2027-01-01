@@ -1,4 +1,4 @@
-/* 详细游戏规则库：覆盖 146 套扩展引擎（含 101 套学科引擎）与 60 款经典游戏，按当前难度生成具体数值 */
+/* 详细游戏规则库：覆盖 147 套扩展引擎（含 101 套学科引擎、1 套应用题引擎）与 60 款经典游戏，按当前难度生成具体数值 */
 window.SM.Rules = (function () {
   const KID_COMMON = (c, goal, steps, extra = {}) => {
     const target = c.target || 8, lives = c.lives || 5, limit = c.limit || 0;
@@ -114,6 +114,22 @@ window.SM.Rules = (function () {
           win: mode === 'free' ? '随时可以重新开始创作' : '尽情完成你的作品吧',
           lose: mode === 'trace' ? '偏离虚线过多会提示再试一次，不会扣爱心' : '没有失败条件',
         });
+    },
+    'w-apply': (c) => {
+      const choice = c.mode === 'choice';
+      return {
+        goal: `解答这道${c.grade ? c.grade + '年级' : ''}${c.topic || ''}应用题，算出正确结果。`,
+        steps: [
+          '先把题目读两遍，找出已知条件和要解决的问题',
+          choice ? '在 A/B/C/D 四张卡片中选出正确答案' : '用数字键盘输入答案（可点屏幕键盘），按 Enter 或「提交」',
+          '答对后查看分步解析，再进入下一题',
+        ],
+        controls: choice ? '鼠标点击答案卡片，或按键盘 1~4' : '键盘输入数字与小数点，Backspace 删除，Enter 提交；也可用鼠标点数字键盘',
+        scoring: '答对得 100 分，答错一次少 25 分（最低 25 分）',
+        win: '答对本题即通关，并展示完整分步解析',
+        lose: `共 ${c.lives || 3} 次机会，答错会失去 1 颗爱心；机会用完可查看答案与解析`,
+        tip: c.hintText || '先把题目读两遍，找出数量关系再计算。',
+      };
     },
   };
 
@@ -803,7 +819,7 @@ window.SM.Rules = (function () {
   function forGame(item, diff) {
     const d = diff || 'normal';
     const cat = item.category || '';
-    const isKids = cat.startsWith('kids-') || cat.startsWith('edu-');
+    const isKids = cat.startsWith('kids-') || cat.startsWith('edu-') || cat.startsWith('word-');
     const prev = SM.getDifficulty();
     if (d !== prev) SM.setDifficulty(d);
     const cfg = item.cfg ? SM.applyDifficulty(item.cfg, item.engine || '') : null;
