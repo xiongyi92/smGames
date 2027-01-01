@@ -6,9 +6,11 @@
   const SM = window.SM;
   if (!SM) return;
 
-  const synth = (typeof window !== 'undefined' && window.speechSynthesis) || null;
+  /* 安卓 APK 内 WebView 没有 Web Speech API，改用原生 TextToSpeech 桥 */
+  const bridge = (typeof window !== 'undefined' && window.AndroidTTS) || null;
+  const synth = bridge ? null : ((typeof window !== 'undefined' && window.speechSynthesis) || null);
   const Utter = (typeof window !== 'undefined' && window.SpeechSynthesisUtterance) || null;
-  const supported = !!(synth && Utter);
+  const supported = !!(bridge || (synth && Utter));
 
   let enabled = true;
   try { if (localStorage.getItem('smgames_voice') === '0') enabled = false; } catch (_) {}
@@ -45,21 +47,22 @@
   }
 
   function pickVoice() {
-    if (!supported) return;
+    if (!supported || !synth) return;
     let list = [];
     try { list = synth.getVoices() || []; } catch (_) {}
     if (!list || !list.length) return;
     const zh = list.filter((v) => /zh[-_]CN|zh[-_]Hans|中文|普通话|Chinese/i.test(String(v.lang) + ' ' + String(v.name)));
     voice = zh.find((v) => /Xiaoxiao|Huihui|Yaoyao|Tingting|Xiaoyi|女|female/i.test(v.name)) || zh[0] || null;
   }
-  if (supported) {
+  if (supported && synth) {
     pickVoice();
     try { synth.addEventListener('voiceschanged', pickVoice); } catch (_) { synth.onvoiceschanged = pickVoice; }
   }
 
   function stop() {
     if (!supported) return;
-    try { synth.cancel(); } catch (_) {}
+    if (bridge) { try { bridge.stop(); } catch (_) {} }
+    else { try { synth.cancel(); } catch (_) {} }
     busyUntil = 0;
     currentPrio = 0;
     lastText = '';
@@ -83,21 +86,26 @@
       // 提示类保持间隔，避免刷屏（只在连续提示之间限速）
       if (prio === 1 && lastPrio === 1 && now - lastAt < (opts.minGap || 900)) return false;
     }
-    try { synth.cancel(); } catch (_) {}
-    let u;
-    try { u = new Utter(clean); } catch (_) { return false; }
-    u.lang = 'zh-CN';
-    if (voice) { try { u.voice = voice; } catch (_) {} }
-    u.rate = opts.rate || rate;
-    u.pitch = opts.pitch || pitch;
-    u.volume = 1;
     const speed = opts.rate || rate;
+    const tone = opts.pitch || pitch;
+    if (bridge) {
+      try { bridge.speak(clean, speed, tone); } catch (_) { return false; }
+    } else {
+      try { synth.cancel(); } catch (_) {}
+      let u;
+      try { u = new Utter(clean); } catch (_) { return false; }
+      u.lang = 'zh-CN';
+      if (voice) { try { u.voice = voice; } catch (_) {} }
+      u.rate = speed;
+      u.pitch = tone;
+      u.volume = 1;
+      try { synth.speak(u); } catch (_) {}
+    }
     busyUntil = now + Math.min(9000, Math.max(600, clean.length * 190 / Math.max(0.5, speed)));
     currentPrio = prio;
     lastText = clean;
     lastAt = now;
     lastPrio = prio;
-    try { synth.speak(u); } catch (_) {}
     return true;
   }
 

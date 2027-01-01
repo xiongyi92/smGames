@@ -49,7 +49,8 @@ body {
 .search-wrap {
   display: flex; align-items: center; gap: 8px;
   background: var(--surface-2); border: 1px solid var(--line);
-  border-radius: 12px; padding: 0 13px; height: 40px; min-width: 250px;
+  border-radius: 12px; padding: 0 13px; height: 40px; min-width: 220px;
+  flex: 0 1 420px;
   transition: border-color .2s;
 }
 .search-wrap:focus-within { border-color: var(--accent); }
@@ -1136,3 +1137,130 @@ body.game-fullscreen #gameCanvas { width: 100%; height: auto; max-height: calc(1
 .play-stage:fullscreen .play-side { display: none; }
 .play-stage:fullscreen .canvas-shell { width: min(100%, calc(100vh * 1.3333)); }
 .play-stage:fullscreen #gameCanvas { width: 100%; height: auto; }
+
+/* ===== 手机 / 平板：触屏按键与窄屏排版 ===== */
+.touch-controls {
+  display: none; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, #0d1424, #090e1a);
+  border-top: 1px solid var(--line);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+body.is-touch .touch-controls { display: flex; }
+.tc-pad {
+  display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px);
+  gap: 5px; flex: 0 0 auto;
+}
+.tc-key {
+  border: 1px solid rgba(120, 150, 210, .42); background: rgba(30, 44, 72, .92);
+  color: #dce8ff; border-radius: 12px; font-size: 16px; font-weight: 800;
+  display: grid; place-items: center; padding: 0; cursor: pointer;
+  touch-action: none; -webkit-tap-highlight-color: transparent;
+  transition: transform .08s, background .08s;
+}
+.tc-key.pressed { transform: scale(.93); background: rgba(76, 201, 240, .55); color: #04101d; }
+.tc-up { grid-area: 1 / 2; }
+.tc-left { grid-area: 2 / 1; }
+.tc-mid { grid-area: 2 / 2; display: grid; place-items: center; font-size: 18px; opacity: .55; }
+.tc-right { grid-area: 2 / 3; }
+.tc-down { grid-area: 3 / 2; }
+.tc-actions { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.tc-act {
+  width: 62px; height: 62px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  background: rgba(30, 44, 72, .92);
+}
+.tc-act b { font-size: 19px; line-height: 1; }
+.tc-act small { font-size: 9px; font-weight: 600; opacity: .72; letter-spacing: .2px; }
+.tc-act[data-key="space"] { border-color: rgba(99, 230, 190, .55); }
+.tc-act[data-key="enter"] { border-color: rgba(255, 209, 102, .55); }
+.tc-act[data-key="z"] { border-color: rgba(181, 101, 247, .55); }
+
+@media (max-width: 600px) {
+  .topbar { padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); gap: 8px; }
+  .brand { order: 1; gap: 9px; flex: 0 0 auto; }
+  .brand-icon { width: 40px; height: 40px; font-size: 22px; border-radius: 12px; }
+  .brand-text h1 { font-size: 17px; }
+  .search-wrap { order: 2; flex: 1 1 100%; min-width: 0; height: 38px; }
+  .top-actions {
+    order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start;
+    gap: 6px; padding-bottom: 2px; scrollbar-width: none;
+  }
+  .top-actions::-webkit-scrollbar { display: none; }
+  .top-actions .user-switch { order: 0; gap: 4px; padding: 3px; }
+  .top-actions .user-chip { padding: 4px 6px; }
+  .top-actions .user-chip .user-plays { display: none; }
+  .top-actions .icon-btn, .top-actions .back-btn { height: 38px; min-width: 38px; padding: 0 10px; flex: 0 0 auto; }
+  .top-actions .voice-btn { width: auto; padding: 0 9px; font-size: 12px; }
+  .top-actions .stat-pill { height: 38px; padding: 0 10px; font-size: 12px; flex: 0 0 auto; }
+  .play-view { padding: 14px 12px calc(36px + env(safe-area-inset-bottom, 0px)); }
+  .play-header { gap: 10px; margin-bottom: 12px; }
+  .play-title { flex: 1 1 auto; min-width: 0; }
+  .play-title h2 { font-size: 17px; }
+  .play-title small { display: none; }
+  .play-icon { width: 38px; height: 38px; font-size: 21px; }
+  .play-user { display: none; }
+  .play-hud {
+    width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: 6px;
+    padding-bottom: 2px; scrollbar-width: none;
+  }
+  .play-hud::-webkit-scrollbar { display: none; }
+  .play-hud > * { flex: 0 0 auto; }
+  .hud-box { min-width: 62px; padding: 4px 9px; }
+  .hud-box strong { font-size: 16px; }
+  .result-card { min-width: 0; width: calc(100% - 32px); padding: 20px 16px; }
+  .result-actions { flex-wrap: wrap; }
+  .play-side { gap: 10px; }
+  .touch-controls { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  .tc-pad { grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(3, 42px); }
+  .tc-act { width: 58px; height: 58px; }
+}
+@media (max-width: 380px) {
+  .tc-pad { grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 38px); gap: 4px; }
+  .tc-act { width: 52px; height: 52px; }
+  .tc-actions { gap: 7px; }
+  .tc-act small { font-size: 8px; }
+}
+/* 游戏全屏时：顶栏收紧，触屏按键固定在屏幕底部两侧（横屏时正好落在画布外的留白里） */
+body.is-touch.game-fullscreen .play-header {
+  padding: 4px 8px; padding-top: max(4px, env(safe-area-inset-top, 0px));
+  gap: 4px 6px; justify-content: flex-start;
+}
+body.is-touch.game-fullscreen .back-btn { height: 32px; padding: 0 9px; font-size: 12px; border-radius: 9px; }
+body.is-touch.game-fullscreen .play-title { gap: 6px; }
+body.is-touch.game-fullscreen .play-icon { width: 30px; height: 30px; font-size: 16px; border-radius: 9px; }
+body.is-touch.game-fullscreen .play-title h2 { font-size: 14px; }
+body.is-touch.game-fullscreen .play-title small,
+body.is-touch.game-fullscreen .play-user { display: none; }
+body.is-touch.game-fullscreen .play-hud {
+  width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: 4px;
+  padding-bottom: 1px; scrollbar-width: none;
+}
+body.is-touch.game-fullscreen .play-hud::-webkit-scrollbar { display: none; }
+body.is-touch.game-fullscreen .play-hud > * { flex: 0 0 auto; }
+body.is-touch.game-fullscreen .diff-switch button { padding: 4px 8px; font-size: 11px; }
+body.is-touch.game-fullscreen .hud-box { min-width: 52px; padding: 3px 8px; border-radius: 9px; }
+body.is-touch.game-fullscreen .hud-box span { font-size: 9px; }
+body.is-touch.game-fullscreen .hud-box strong { font-size: 14px; }
+body.is-touch.game-fullscreen .play-hud .icon-btn { height: 32px; min-width: 32px; padding: 0 8px; font-size: 12px; border-radius: 9px; }
+body.is-touch.game-fullscreen .play-stage { padding: 6px 8px; }
+body.is-touch.game-fullscreen .canvas-shell { width: min(calc(100vw - 16px), calc((100vh - 96px) * 1.3333)); }
+body.is-touch.game-fullscreen #gameCanvas { max-height: calc(100vh - 96px); object-fit: contain; }
+body.is-touch.game-fullscreen .touch-controls {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10001;
+  background: transparent; border-top: 0;
+  padding: 0 10px calc(14px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+body.is-touch.game-fullscreen.result-open .touch-controls { display: none; }
+body.is-touch.game-fullscreen .tc-pad,
+body.is-touch.game-fullscreen .tc-actions { pointer-events: auto; }
+body.is-touch.game-fullscreen .tc-pad { grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 38px); gap: 4px; }
+body.is-touch.game-fullscreen .tc-act { width: 52px; height: 52px; }
+body.is-touch.game-fullscreen .tc-act b { font-size: 17px; }
+body.is-touch.game-fullscreen .tc-act small { font-size: 8px; }
+body.is-touch.game-fullscreen .tc-key {
+  background: rgba(9, 16, 30, .58); backdrop-filter: blur(4px);
+  border-color: rgba(160, 190, 240, .38);
+}
+body.is-touch.game-fullscreen .tc-key.pressed { background: rgba(76, 201, 240, .7); }

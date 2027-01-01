@@ -28,6 +28,27 @@ python server.py --host 0.0.0.0
 
 卸载：双击安装目录里的「卸载小金游戏厅.bat」。
 
+## 手机版（安卓 APK）
+
+`dist/小金游戏厅-手机版.apk` 是打包好的离线手机版，适配 Android 6.0（API 23）及以上：
+
+- 33060 款游戏、题库、拼音与规则全部内置，**手机不连电脑、不联网也能玩**；
+- 成绩、收藏与「最近玩过」保存在手机本地，熊学宇 / 熊学浩两位玩家独立存档；
+- WebView 不支持网页语音合成，APK 内改用安卓原生 TextToSpeech 朗读规则与题目；
+- 触屏设备自动显示方向键与 A / B / C 按键，横屏全屏时按键分列画面两侧；
+- 首次安装需在手机上允许「安装未知来源应用」；覆盖安装会保留本地记录（使用同一签名密钥）。
+
+手机与电脑在同一 Wi-Fi 时，也可以直接访问电脑启动器打印的局域网地址，无需安装 APK。
+
+重新构建 APK：
+
+```bash
+python mobile/build_apk.py
+# 产物：dist/小金游戏厅-手机版.apk
+```
+
+构建需要 JDK 17+ 与网络（首次下载 Android platform 35 / build-tools 35.0.1，之后走本地缓存）。
+
 ## 功能一览
 
 - **平台全屏**：大厅顶栏点「⛶」或按 `F`，整个游戏厅（大厅 / 百科 / 游玩页）铺满屏幕、隐藏浏览器边框；再点「⤡」或按 `Esc` 退出。
@@ -158,6 +179,9 @@ smGames/
 ├─ generate_catalog.py        # 生成完整 33060 款目录
 ├─ generate_edu_catalog.py    # 生成 16800 款学科目录（含去重合并）
 ├─ generate_word_catalog.py   # 生成 8000 道分年级数学应用题
+├─ mobile/
+│  ├─ build_apk.py            # 构建离线手机版 APK（aapt2 / javac / d8 / apksigner）
+│  └─ android/                # AndroidManifest、MainActivity、图标
 ├─ games.json                 # 游戏目录（33060 条）
 ├─ catalog_base.json          # 60 款经典游戏的基础元数据
 ├─ smoke_test.js              # 全量无头冒烟测试（33060 × 三档难度）
@@ -167,6 +191,7 @@ smGames/
 │  └─ js/
 │     ├─ engine.js            # 游戏基类、难度、注册与绘图/音效工具
 │     ├─ app.js               # 大厅逻辑、全屏、自动下一关、存档同步
+│     ├─ localapi.js          # APK 内离线存档接口（localStorage 模拟服务端 API）
 │     ├─ rules.js             # 每款游戏的详细规则卡
 │     ├─ wiki.js              # 玩法百科
 │     ├─ voice.js             # 语音引导

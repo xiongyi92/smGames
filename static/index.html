@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#080c18">
   <title>小金游戏厅 · 33060 款即点即玩的学科与益智小游戏乐园</title>
   <link rel="icon" href="/static/favicon.ico">
   <link rel="stylesheet" href="/static/css/style.css">
@@ -19,13 +20,13 @@
         <span>33060 款即点即玩 · 学科乐园 / 儿童专区（启蒙 + 应用题）/ 经典街机</span>
       </div>
     </div>
+    <label class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="searchInput" type="search" placeholder="搜游戏名、玩法或分类，如「加法」「应用题」「贪吃蛇」「英语」…" autocomplete="off">
+      <button class="search-clear" id="searchClear" type="button" title="清空搜索" hidden>✕</button>
+    </label>
     <div class="top-actions">
       <div class="user-switch" id="userSwitch" role="group" aria-label="切换玩家" title="切换玩家：成绩、收藏与最近玩过各自独立保存"></div>
-      <label class="search-wrap">
-        <span class="search-icon">🔍</span>
-        <input id="searchInput" type="search" placeholder="搜游戏名、玩法或分类，如「加法」「应用题」「贪吃蛇」「英语」…" autocomplete="off">
-        <button class="search-clear" id="searchClear" type="button" title="清空搜索" hidden>✕</button>
-      </label>
       <button class="icon-btn" id="randomBtn" title="随机玩一局">🎲</button>
       <button class="icon-btn" id="muteBtn" title="开关音效">🔊</button>
       <button class="icon-btn voice-btn" id="voiceTopBtn" title="开关语音引导 (V)" aria-pressed="true">🗣️</button>
@@ -123,6 +124,20 @@
     <div class="play-stage">
       <div class="canvas-shell">
         <canvas id="gameCanvas" width="640" height="480"></canvas>
+        <div class="touch-controls" id="touchControls" aria-label="触屏游戏按键">
+          <div class="tc-pad">
+            <button class="tc-key tc-up" data-key="up" aria-label="向上">▲</button>
+            <button class="tc-key tc-left" data-key="left" aria-label="向左">◀</button>
+            <span class="tc-mid" aria-hidden="true">🎮</span>
+            <button class="tc-key tc-right" data-key="right" aria-label="向右">▶</button>
+            <button class="tc-key tc-down" data-key="down" aria-label="向下">▼</button>
+          </div>
+          <div class="tc-actions">
+            <button class="tc-key tc-act" data-key="space" aria-label="A 键，跳跃或发射"><b>A</b><small>跳/发射</small></button>
+            <button class="tc-key tc-act" data-key="enter" aria-label="B 键，确认"><b>B</b><small>确认</small></button>
+            <button class="tc-key tc-act" data-key="z" aria-label="C 键，撤销"><b>C</b><small>撤销</small></button>
+          </div>
+        </div>
         <div class="result-overlay" id="resultOverlay" hidden>
           <div class="result-card">
             <div class="result-emoji" id="resultEmoji">🎉</div>
@@ -218,6 +233,7 @@
   <script src="/static/js/games/pack-casual.js"></script>
   <script src="/static/js/rules.js"></script>
   <script src="/static/js/wiki.js"></script>
+  <script src="/static/js/localapi.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>

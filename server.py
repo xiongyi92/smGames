@@ -259,6 +259,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"status": "ok", "games": len(self.catalog), "users": len(USER_IDS)})
         if path == "/api/games":
             return self._json({"games": self.catalog, "count": len(self.catalog)})
+        if path == "/games.json":
+            # 供离线版 / 手机调试直接读取完整目录
+            return self._json(self.catalog)
         if path == "/api/users":
             return self._json(self.store.users_info())
         if path == "/api/scores":

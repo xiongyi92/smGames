@@ -54,6 +54,8 @@
   };
 
   async function api(path, opts) {
+    /* 手机 APK 离线模式：接口由 localStorage 复刻，不依赖本机服务 */
+    if (window.SM_APP_MODE && SM.LocalAPI) return SM.LocalAPI.api(path, opts);
     const headers = Object.assign({}, (opts && opts.headers) || {});
     if (state.user) headers['X-User-Id'] = state.user.id;
     const res = await fetch(path, Object.assign({}, opts || {}, { headers }));
@@ -721,6 +723,7 @@
     $('playEn').textContent = game.en + ' · ' + (CAT_NAMES[game.category] || game.category);
     $('playControls').textContent = game.controls;
     $('resultOverlay').hidden = true;
+    document.body.classList.remove('result-open');
     if ($('backTop')) $('backTop').hidden = true;
     $('hudScore').textContent = '0';
     $('hudBest').textContent = state.scores[id] || 0;
@@ -748,6 +751,7 @@
     clearAutoNext();
     if (state.instance) { state.instance.dispose(); state.instance = null; }
     $('resultOverlay').hidden = true;
+    document.body.classList.remove('result-open');
     $('hudScore').textContent = '0';
     $('hudBest').textContent = state.scores[id] || 0;
     if (!SM.has(id)) { setHint('游戏模块加载失败：' + id); return; }
@@ -782,6 +786,7 @@
     $('resultBest').textContent = '';
     $('resultUser').textContent = '';
     $('resultOverlay').hidden = false;
+    document.body.classList.add('result-open');
     if (win) startAutoNext(); else clearAutoNext();
     try {
       const r = await post('/api/scores', { game_id: id, score });
@@ -813,6 +818,7 @@
     hideWiki();
     document.body.classList.remove('kids-mode', 'playing');
     $('resultOverlay').hidden = true;
+    document.body.classList.remove('result-open');
     $('playView').hidden = true; $('hubView').hidden = false;
     if ($('backTop')) $('backTop').hidden = true;
     renderRecent(); renderTabs(); renderSubTabs(); renderGrid();
@@ -854,6 +860,12 @@
     if (!state.current) return;
     setFullscreenUI(true);
     if (state.platformFs) setPlatformFullscreenUI(false);
+    if (window.SM_APP_MODE && window.AndroidUI) {
+      try { window.AndroidUI.setFullscreen(true); } catch (_) {}
+      if (SM.Voice && SM.Voice.speak) SM.Voice.speak('游戏全屏已开启');
+      setHint('⛶ 游戏全屏已开启，再点一次「退出全屏」返回');
+      return;
+    }
     const el = document.querySelector('.play-stage');
     try {
       if (el && el.requestFullscreen) {
@@ -869,6 +881,10 @@
   function exitFullscreen() {
     if (!isFullscreen()) return;
     setFullscreenUI(false);
+    if (window.SM_APP_MODE && window.AndroidUI) {
+      try { window.AndroidUI.setFullscreen(false); } catch (_) {}
+      return;
+    }
     try {
       if (document.exitFullscreen) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); }
       else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
@@ -892,6 +908,11 @@
   }
   function enterPlatformFullscreen() {
     setPlatformFullscreenUI(true);
+    if (window.SM_APP_MODE && window.AndroidUI) {
+      try { window.AndroidUI.setFullscreen(true); } catch (_) {}
+      if (state.current) setHint('⛶ 整个平台已全屏，再点一次顶栏「⤡」退出');
+      return;
+    }
     const el = document.documentElement;
     const fail = () => {
       setPlatformFullscreenUI(false);
@@ -912,6 +933,10 @@
   function exitPlatformFullscreen() {
     if (!state.platformFs && fullscreenElement() !== document.documentElement) return;
     setPlatformFullscreenUI(false);
+    if (window.SM_APP_MODE && window.AndroidUI) {
+      try { window.AndroidUI.setFullscreen(false); } catch (_) {}
+      return;
+    }
     try {
       if (document.exitFullscreen) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); }
       else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
@@ -936,6 +961,35 @@
     window.addEventListener('pointerup', (e) => {
       if (!state.instance) return;
       const p = canvasPos(e); state.instance.pointer('up', p.x, p.y, e.button);
+    });
+  }
+
+  /* 手机 / 平板：画布下方的虚拟方向键与 A/B/C 操作键，映射成游戏键盘事件 */
+  function bindTouchControls() {
+    const pad = $('touchControls');
+    if (!pad) return;
+    const coarse = (window.matchMedia && matchMedia('(pointer: coarse)').matches)
+      || (navigator.maxTouchPoints || 0) > 0 || !!window.AndroidApp;
+    if (coarse) document.body.classList.add('is-touch');
+    pad.querySelectorAll('button[data-key]').forEach((btn) => {
+      const key = btn.dataset.key;
+      const down = (e) => {
+        e.preventDefault();
+        if (!state.instance) return;
+        btn.classList.add('pressed');
+        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+        state.instance.keyDown(key, e);
+      };
+      const up = (e) => {
+        e.preventDefault();
+        btn.classList.remove('pressed');
+        if (state.instance) state.instance.keyUp(key, e);
+      };
+      btn.addEventListener('pointerdown', down);
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('lostpointercapture', up);
+      btn.addEventListener('contextmenu', (e) => e.preventDefault());
     });
   }
 
@@ -1046,6 +1100,7 @@
     if (state.instance) { state.instance.dispose(); state.instance = null; }
     state.current = null;
     $('resultOverlay').hidden = true;
+    document.body.classList.remove('result-open');
     $('hubView').hidden = true; $('playView').hidden = true;
     view.hidden = false;
     view.innerHTML = SM.Wiki.render(wikiCtx());
@@ -1303,6 +1358,7 @@
       state.instance.keyUp(SM.normKey(e), e);
     });
     window.addEventListener('blur', () => { if (state.instance) state.instance.keys.clear(); });
+    bindTouchControls();
     /* 地址栏 hash 变化（分享链接 / 前进后退 / 手动改地址）也要进入对应页面 */
     window.addEventListener('hashchange', () => {
       const hash = location.hash || '';
