@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""一键发布：重新打包（安装包 zip + 手机 APK）→ 提交 → 推送 → 更新安装目录并生成快捷方式。
+"""一键发布：构建手机 APK → 打包安装包 zip（内含 APK）→ 提交 → 推送 → 更新安装目录并生成快捷方式。
 
 每次改完代码执行一次即可：
 
@@ -108,16 +108,16 @@ def main() -> int:
     print("  小金游戏厅 · 一键发布")
     print("=" * 56)
 
-    pkg = None
-    if not args.no_pack:
-        pkg = pack_release.build()
-
     apk = None
     if not args.no_apk:
         if not build_apk():
             print("  [!] APK 构建失败，已停止发布")
             return 1
         apk = ROOT / "dist" / "小金游戏厅-手机版.apk"
+
+    pkg = None
+    if not args.no_pack:
+        pkg = pack_release.build()
 
     committed = False
     if not args.no_commit:

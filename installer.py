@@ -30,6 +30,15 @@ MARKER = ".smgames-install"
 COPY_FILES = ["server.py", "launcher.py", "games.json", "启动游戏.bat", "卸载小金游戏厅.bat", "使用说明.txt", "README.md"]
 COPY_DIRS = ["static"]
 SHORTCUT_NAME = "小金游戏厅.lnk"
+APK_NAME = "小金游戏厅-手机版.apk"
+
+
+def find_apk_source() -> Path | None:
+    """手机版 APK 来源：安装包根目录优先，其次源码目录 dist/。"""
+    for candidate in (SRC_DIR / APK_NAME, SRC_DIR / "dist" / APK_NAME):
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 def ps_quote(text: str) -> str:
@@ -153,6 +162,12 @@ def install(target: Path, desktop: bool, start_menu: bool, auto_launch: bool,
     for name in COPY_DIRS:
         copy_item(SRC_DIR / name, target / name)
         print(f"  [√] {name}/")
+    apk_src = find_apk_source()
+    if apk_src:
+        copy_item(apk_src, target / APK_NAME)
+        print(f"  [√] {APK_NAME}（网页可点击下载）")
+    else:
+        print("  [!] 未找到手机版 APK，网页暂不提供下载")
     (target / MARKER).write_text("smGames installer marker\n", encoding="utf-8")
     if had_records:
         print("  [√] 已保留原有玩家记录 data/store.json")

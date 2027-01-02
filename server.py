@@ -16,13 +16,15 @@ import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 ROOT = Path(__file__).resolve().parent
 STATIC_DIR = ROOT / "static"
 CATALOG_FILE = ROOT / "games.json"
 DATA_DIR = ROOT / "data"
 STORE_FILE = DATA_DIR / "store.json"
+APK_NAME = "小金游戏厅-手机版.apk"
+APK_MIME = "application/vnd.android.package-archive"
 
 # 平台固定玩家：两位小朋友各自保存成绩、收藏与最近玩过
 USERS = [
@@ -253,6 +255,14 @@ def load_catalog() -> list[dict]:
         return json.load(f)
 
 
+def find_apk() -> Path | None:
+    """手机版 APK：安装目录根目录优先，其次源码目录的 dist/。"""
+    for candidate in (ROOT / APK_NAME, ROOT / "dist" / APK_NAME):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 class Handler(BaseHTTPRequestHandler):
     store: Store
     catalog: list[dict]
@@ -264,12 +274,15 @@ class Handler(BaseHTTPRequestHandler):
         if os.environ.get("SMGAMES_QUIET") != "1":
             super().log_message(fmt, *args)
 
-    def _send(self, status: int, body: bytes, content_type: str, cache: bool = False) -> None:
+    def _send(self, status: int, body: bytes, content_type: str, cache: bool = False,
+              headers: dict[str, str] | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-cache" if cache else "no-store")
+        for key, value in (headers or {}).items():
+            self.send_header(key, value)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
@@ -280,6 +293,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def _error(self, status: int, message: str) -> None:
         self._json({"error": message}, status)
+
+    def _send_apk(self) -> None:
+        apk = find_apk()
+        if apk is None:
+            return self._error(HTTPStatus.NOT_FOUND, "手机版安装包暂未生成")
+        disposition = (
+            f'attachment; filename="smGames-mobile.apk"; '
+            f"filename*=UTF-8''{quote(APK_NAME, safe='')}"
+        )
+        self._send(HTTPStatus.OK, apk.read_bytes(), APK_MIME, cache=True,
+                   headers={"Content-Disposition": disposition})
 
     def _read_json(self) -> dict:
         length = int(self.headers.get("Content-Length", "0") or 0)
@@ -401,6 +425,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/favorites":
             snap = self.store.snapshot(self._req_user())
             return self._json({"user": snap["user"], "favorites": snap["favorites"]})
+        if path == "/download/apk":
+            return self._send_apk()
 
         if path == "/" or path == "/index.html":
             rel = Path("index.html")

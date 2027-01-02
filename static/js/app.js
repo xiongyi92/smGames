@@ -1689,6 +1689,10 @@
 
   async function init() {
     bindGlobal();
+    /* 手机 APK 离线版里不需要下载 APK 的入口 */
+    if (window.SM_APP_MODE) {
+      document.querySelectorAll('[data-apk-download]').forEach((el) => { el.hidden = true; });
+    }
     try { const saved = localStorage.getItem('smgames_difficulty'); if (saved) SM.setDifficulty(saved); } catch (_) {}
     try { state.loop = localStorage.getItem('smgames_loop') === '1'; } catch (_) {}
     try {
