@@ -49,6 +49,8 @@ python mobile/build_apk.py
 
 构建需要 JDK 17+ 与网络（首次下载 Android platform 35 / build-tools 35.0.1，之后走本地缓存）。
 
+`dist/小金游戏厅-手机版.apk` 与 `dist/小金游戏厅-安装包.zip` 都纳入版本库，每次发布随源码一起提交并推送到 GitHub。
+
 ## 功能一览
 
 - **平台全屏**：大厅顶栏点「⛶」或按 `F`，整个游戏厅（大厅 / 百科 / 游玩页）铺满屏幕、隐藏浏览器边框；再点「⤡」或按 `Esc` 退出。
@@ -187,7 +189,7 @@ smGames/
 ├─ launcher.py                # 双击启动器：找空闲端口并打开浏览器
 ├─ installer.py               # 安装 / 卸载与桌面快捷方式
 ├─ pack_release.py            # 打包 zip，并更新安装目录与桌面 / 开始菜单快捷方式
-├─ release.py                 # 一键发布：提交 → 推送 → 打包 → 更新快捷方式
+├─ release.py                 # 一键发布：打包（安装包 zip + APK）→ 提交（含发布包）→ 推送 → 更新快捷方式
 ├─ make_icon.py               # 生成金色硬币图标
 ├─ generate_catalog.py        # 生成完整 33060 款目录
 ├─ generate_edu_catalog.py    # 生成 16800 款学科目录（含去重合并）
@@ -235,14 +237,17 @@ python pack_release.py
 # 只生成安装包，不安装、不动快捷方式
 python pack_release.py --no-install
 
-# 一键发布：提交 → 推送 → 重新打包 → 更新安装目录 → 重建桌面 / 开始菜单快捷方式
+# 一键发布：打包安装包 zip + 构建 APK → 提交（含发布包）→ 推送 → 更新安装目录 → 重建快捷方式
 python release.py -m "feat: 本次改动说明"
 ```
 
 `pack_release.py` 与 `release.py` 都会沿用现有桌面快捷方式里登记的 Python 解释器（可用
 `--python` 指定），重新安装时保留 `data/store.json` 里的两位玩家记录。`release.py` 常用开关：
-`--no-commit`、`--no-push`、`--no-pack`、`--no-install`。推送时会自动读取 Windows 系统代理，
+`--no-commit`、`--no-push`、`--no-pack`、`--no-apk`、`--no-install`。推送时会自动读取 Windows 系统代理，
 直连失败再切直连重试。
+
+`release.py` 生成的 `dist/小金游戏厅-安装包.zip` 与 `dist/小金游戏厅-手机版.apk` 会随本次提交一起推送 GitHub
+（`.gitignore` 仅放行这两个发布包，`.idsig` 等其余构建产物仍不纳入版本库）。
 
 ## 测试
 
@@ -255,12 +260,12 @@ node smoke_test.js
 
 ## 开发约定
 
-- 每次改完功能或内容，用一键发布脚本完成「提交 + 推送 + 打包 + 快捷方式」：
+- 每次改完功能或内容，用一键发布脚本完成「打包 + 提交 + 推送 + 快捷方式」：
   ```bash
   node smoke_test.js
   python release.py -m "feat: 简要说明本次改动"
   ```
-- 至少保证代码已提交并推送到 GitHub；`dist/` 为本地构建产物，不纳入版本库。
+- 代码与 `dist/` 发布包（`小金游戏厅-安装包.zip`、`小金游戏厅-手机版.apk`）要一起提交并推送到 GitHub；其余 `dist/` 构建产物不纳入版本库。
 - 新增游戏优先复用 `static/js/ext/` 里的引擎与题库，通过 `games.json` 的 `engine + cfg` 配置扩展，不复制粘贴代码。
 - 新增学科内容时，同步更新 `generate_edu_catalog.py` 的 `ENGINES` 与对应题库，并重新生成目录。
 

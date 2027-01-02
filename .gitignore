@@ -6,4 +6,6 @@ data/*.tmp
 .workbuddy-ai/
 .writing/
 
-dist/
+dist/*
+!dist/小金游戏厅-安装包.zip
+!dist/小金游戏厅-手机版.apk
