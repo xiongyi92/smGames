@@ -23,7 +23,7 @@
   function blankUser(u) {
     return {
       id: u.id, name: u.name, avatar: u.avatar, color: u.color,
-      scores: {}, plays: {}, recent: {}, favorites: [], total_plays: 0,
+      scores: {}, plays: {}, recent: {}, favorites: [], total_plays: 0, history: [],
     };
   }
   function blank() {
@@ -37,6 +37,7 @@
     ['scores', 'plays', 'recent'].forEach((k) => { if (isObj(src[k])) dst[k] = src[k]; });
     if (Array.isArray(src.favorites)) dst.favorites = src.favorites.filter((x) => typeof x === 'string');
     if (typeof src.total_plays === 'number' && isFinite(src.total_plays)) dst.total_plays = Math.max(0, Math.floor(src.total_plays));
+    if (Array.isArray(src.history)) dst.history = src.history.filter((x) => isObj(x)).slice(-500);
   }
   function normalize(raw) {
     const out = blank();
@@ -88,6 +89,7 @@
   }
   function snapshot(uid) {
     const snap = JSON.parse(JSON.stringify(store.users[uid]));
+    delete snap.history; // 答题历史走 /api/history 单独拉取
     snap.user = meta(uid);
     snap.users = USERS.map((u) => meta(u.id));
     snap.current = uid;
@@ -100,6 +102,57 @@
       if (v && store.users[v]) return v;
     }
     return store.users[store.current] ? store.current : USERS[0].id;
+  }
+  function num(v, high, def = 0) {
+    const n = Math.round(Number(v));
+    if (!isFinite(n)) return def;
+    return Math.max(0, Math.min(high, n));
+  }
+  function buildHistoryEntry(game, score, result) {
+    const cat = String((game && game.category) || '');
+    if (!/^(kids-|word-)/.test(cat)) return null;
+    if (!isObj(result)) result = {};
+    const win = !!result.win;
+    const cfg = isObj(game.cfg) ? game.cfg : {};
+    const entry = {
+      ts: Math.floor(Date.now() / 1000), game_id: game.id, name: game.name || '',
+      category: cat, engine: game.engine || '', score,
+      win, correct: num(result.correct, 1000), total: num(result.total, 1000),
+      wrong: num(result.wrong, 1000), duration: num(result.duration, 86400),
+    };
+    if (cat.indexOf('word-') === 0) {
+      entry.total = 1; entry.correct = win ? 1 : 0;
+    } else {
+      if (entry.total < entry.correct) entry.total = entry.correct;
+      if (!entry.total && (entry.correct || entry.wrong)) entry.total = entry.correct + entry.wrong;
+    }
+    if (cfg.topic) entry.topic = String(cfg.topic).slice(0, 40);
+    if (cat.indexOf('word-') === 0) {
+      if (cfg.text) entry.question = String(cfg.text).slice(0, 240);
+      entry.answer = String(cfg.answerText || cfg.answer || '').slice(0, 60);
+      if (cfg.grade) entry.grade = cfg.grade;
+    }
+    return entry;
+  }
+  function historyPage(uid, scope, limit) {
+    limit = Math.max(1, Math.min(500, parseInt(limit, 10) || 200));
+    let hist = (store.users[uid].history || []).filter((e) => isObj(e));
+    if (scope === 'kids') hist = hist.filter((e) => String(e.category || '').indexOf('kids-') === 0);
+    else if (scope === 'word') hist = hist.filter((e) => String(e.category || '').indexOf('word-') === 0);
+    let correct = 0, wrong = 0;
+    hist.forEach((e) => { correct += Math.max(0, Number(e.correct) || 0); wrong += Math.max(0, Number(e.wrong) || 0); });
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    const today0 = Math.floor(d.getTime() / 1000);
+    const answered = correct + wrong;
+    return {
+      user: meta(uid), scope: scope || 'all', total: hist.length,
+      entries: hist.slice(-limit).reverse(),
+      summary: {
+        entries: hist.length, correct, wrong, answered,
+        rate: answered ? Math.round(correct * 100 / answered) : 0,
+        today: hist.filter((e) => (Number(e.ts) || 0) >= today0).length,
+      },
+    };
   }
   function bad(msg) { throw new Error('请求失败: ' + msg); }
 
@@ -132,6 +185,9 @@
         total_best: Object.keys(s.scores || {}).reduce((sum, k) => sum + (Number(s.scores[k]) || 0), 0),
       };
     }
+    if (method === 'GET' && p === '/api/history') {
+      return historyPage(uid, u.searchParams.get('scope') || 'all', u.searchParams.get('limit') || 200);
+    }
     if (method === 'GET' && p.startsWith('/api/scores/')) {
       const gid = decodeURIComponent(p.slice('/api/scores/'.length));
       const s = store.users[uid];
@@ -158,6 +214,12 @@
       save();
       return snapshot(id);
     }
+    if (method === 'POST' && p === '/api/history/clear') {
+      store.users[uid].history = [];
+      save();
+      return { user: meta(uid), cleared: true };
+    }
+
     if (method === 'POST' && p === '/api/scores') {
       const gid = String((payload && payload.game_id) || '');
       if (!catalogIds) await ensureCatalog();
@@ -173,6 +235,13 @@
       const hist = s.recent[gid] || (s.recent[gid] = []);
       hist.push({ score, ts: Math.floor(Date.now() / 1000) });
       s.recent[gid] = hist.slice(-20);
+      const game = (await ensureCatalog()).find((x) => x.id === gid);
+      const entry = game ? buildHistoryEntry(game, score, payload && payload.result) : null;
+      if (entry) {
+        if (!Array.isArray(s.history)) s.history = [];
+        s.history.push(entry);
+        if (s.history.length > 500) s.history = s.history.slice(-500);
+      }
       save();
       return {
         user: meta(uid), game_id: gid, score,

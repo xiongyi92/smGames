@@ -51,7 +51,10 @@
     scores: {}, plays: {}, recent: {}, favorites: [], totalPlays: 0,
     group: 'all', filter: 'all', section: 'all', stage: 'all', topic: 'all', query: '', shown: PAGE,
     current: null, instance: null, lastResult: null, fullscreen: false, platformFs: false,
+    history: { scope: 'all', entries: [], summary: null, open: false, seq: 0 },
+    lastSave: null,
   };
+  let historyClearTimer = 0;
 
   async function api(path, opts) {
     /* 手机 APK 离线模式：接口由 localStorage 复刻，不依赖本机服务 */
@@ -759,7 +762,7 @@
       state.instance = SM.create(id, $('gameCanvas'), {
         onScore: (v) => { $('hudScore').textContent = v; },
         onHint: (msg) => setHint(msg),
-        onFinish: (score, win, msg) => onGameFinish(id, score, win, msg),
+        onFinish: (score, win, msg, stats) => onGameFinish(id, score, win, msg, stats),
       });
       const game = state.games.find(g => g.id === id);
       if (game && SM.Rules) {
@@ -777,7 +780,7 @@
     } catch (err) { console.error(err); setHint('启动失败：' + err.message); }
   }
 
-  async function onGameFinish(id, score, win, msg) {
+  async function onGameFinish(id, score, win, msg, stats) {
     state.lastResult = { win: !!win, msg: msg || '' };
     $('resultEmoji').textContent = win ? (score > 0 ? '🎉' : '✅') : '💥';
     $('resultTitle').textContent = win ? '挑战成功' : '游戏结束';
@@ -785,11 +788,23 @@
     $('resultScore').textContent = score;
     $('resultBest').textContent = '';
     $('resultUser').textContent = '';
+    const doneGame = state.games.find((g) => g.id === id);
+    const trackHistory = !!(doneGame && (/^kids-/.test(doneGame.category) || /^word-/.test(doneGame.category)));
+    if ($('resultHistoryBtn')) $('resultHistoryBtn').hidden = !trackHistory;
     $('resultOverlay').hidden = false;
     document.body.classList.add('result-open');
     if (win) startAutoNext(); else clearAutoNext();
+    const result = stats ? {
+      win: !!win,
+      correct: Number(stats.correct) || 0,
+      total: Number(stats.total) || 0,
+      wrong: Number(stats.wrong) || 0,
+      duration: Number(stats.duration) || 0,
+    } : { win: !!win };
+    const savePromise = post('/api/scores', { game_id: id, score, result });
+    state.lastSave = savePromise;
     try {
-      const r = await post('/api/scores', { game_id: id, score });
+      const r = await savePromise;
       state.scores[id] = r.best; state.plays[id] = r.plays; state.totalPlays += 1;
       const hist = state.recent[id] || (state.recent[id] = []);
       hist.push({ score, ts: Math.floor(Date.now() / 1000) });
@@ -806,6 +821,8 @@
     } catch (_) {
       $('resultBest').textContent = '成绩同步失败';
       $('resultUser').textContent = '成绩未保存，请检查服务是否在运行';
+    } finally {
+      if (state.lastSave === savePromise) state.lastSave = null;
     }
   }
 
@@ -1203,6 +1220,213 @@
     applyWikiSearch(input ? input.value : '');
   }
 
+  function goKids(section) {
+    state.group = 'kids'; state.section = section;
+    state.filter = 'all'; state.stage = 'all'; state.topic = 'all'; state.shown = PAGE;
+    document.getElementById('categoryTabs').scrollIntoView?.({ behavior: 'smooth' });
+    renderTabs(); renderSubTabs(); renderGrid();
+  }
+
+  /* ===== 答题记录：儿童专区 / 应用题的作答历史 ===== */
+  function historyDayLabel(ts) {
+    if (!ts) return '较早';
+    const d = new Date(ts * 1000);
+    d.setHours(0, 0, 0, 0);
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    const days = Math.round((now.getTime() - d.getTime()) / 86400000);
+    if (days <= 0) return '今天';
+    if (days === 1) return '昨天';
+    if (days === 2) return '前天';
+    if (days < 7) return `${days} 天前`;
+    if (d.getFullYear() === now.getFullYear()) return `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+    return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+  }
+  function historyClock(ts) {
+    if (!ts) return '--:--';
+    const d = new Date(ts * 1000);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+  function historyDuration(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    if (!s) return '';
+    if (s < 60) return `${s} 秒`;
+    const m = Math.floor(s / 60), rest = s % 60;
+    return rest ? `${m} 分 ${rest} 秒` : `${m} 分钟`;
+  }
+  function syncHistoryTabs() {
+    const tabs = $('historyTabs');
+    if (!tabs) return;
+    tabs.querySelectorAll('button[data-scope]').forEach((b) => {
+      const on = b.dataset.scope === state.history.scope;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  function resetHistoryClear() {
+    if (historyClearTimer) { clearTimeout(historyClearTimer); historyClearTimer = 0; }
+    const btn = $('historyClearBtn');
+    if (!btn) return;
+    btn.classList.remove('is-confirm');
+    btn.textContent = '🗑 清空记录';
+  }
+  function historyItemHtml(e) {
+    const win = !!e.win;
+    const cat = String(e.category || '');
+    const isWord = cat.indexOf('word-') === 0;
+    const name = e.name || (isWord ? '应用题' : '儿童游戏');
+    const total = Math.max(0, Number(e.total) || 0);
+    const correct = Math.max(0, Number(e.correct) || 0);
+    const wrong = Math.max(0, Number(e.wrong) || 0);
+    const dur = historyDuration(e.duration);
+    let detail = '';
+    if (isWord) {
+      detail = win ? '<b class="ok">答对了</b>' : '<b class="bad">答错了</b>';
+      if (!win && wrong > 1) detail += `（重试 ${wrong} 次）`;
+    } else if (total || correct || wrong) {
+      detail = `<b class="ok">答对 ${correct}</b>${total ? ` / ${total} 题` : ''}`;
+      if (wrong) detail += ` · <b class="bad">答错 ${wrong}</b>`;
+    } else {
+      detail = win ? '完成挑战' : '本局未完成';
+    }
+    if (dur) detail += ` · 用时 ${dur}`;
+    const tag = `<span class="history-tag">${esc(CAT_NAMES[cat] || cat)}</span>`;
+    const question = isWord && e.question ? `<div class="history-q">${esc(e.question)}</div>` : '';
+    const answer = isWord && e.answer ? `<div class="history-answer">答案：${esc(e.answer)}</div>` : '';
+    return `<article class="history-item ${win ? 'is-win' : 'is-lose'}">
+      <div class="history-mark">${win ? '✅' : '❌'}</div>
+      <div class="history-main">
+        <div class="history-name">${esc(name)}${tag}</div>
+        <div class="history-detail">${detail}</div>
+        ${question}${answer}
+      </div>
+      <div class="history-side"><div class="history-time">${historyClock(Number(e.ts) || 0)}</div><div class="history-score">${Number(e.score) || 0} 分</div></div>
+    </article>`;
+  }
+  function renderHistoryPage() {
+    const body = $('historyBody');
+    const sum = $('historySummary');
+    if (!body || !sum) return;
+    const s = state.history.summary || { entries: 0, correct: 0, wrong: 0, rate: 0, today: 0 };
+    const entries = state.history.entries;
+    sum.innerHTML = entries.length ? `
+      <div class="history-stat"><strong>${s.entries || 0}</strong><span>共记录</span></div>
+      <div class="history-stat"><strong>${s.today || 0}</strong><span>今天</span></div>
+      <div class="history-stat rate"><strong>${s.rate || 0}%</strong><span>正确率</span></div>
+      <div class="history-stat"><strong>${s.correct || 0}</strong><span>答对</span></div>
+      <div class="history-stat"><strong>${s.wrong || 0}</strong><span>答错</span></div>` : '';
+    if (!entries.length) {
+      const hint = state.history.scope === 'word'
+        ? '还没有应用题的答题记录。<br>去做一道应用题，这里会自动记下时间、对错和用时。'
+        : state.history.scope === 'kids'
+          ? '还没有儿童游戏的答题记录。<br>去儿童专区玩一局，这里会自动记下时间和答对情况。'
+          : '还没有答题记录。<br>儿童专区与应用题的每次作答都会自动记录在这里。';
+      body.innerHTML = `<div class="history-empty">
+        <span class="he-emoji">📋</span>
+        <p>${hint}</p>
+        <div class="history-empty-actions">
+          <button class="btn-ghost" data-history-go="kids">🧸 去儿童专区</button>
+          <button class="btn-ghost" data-history-go="word">📝 去做应用题</button>
+        </div>
+      </div>`;
+      body.querySelectorAll('[data-history-go]').forEach((b) => {
+        b.onclick = () => {
+          closeHistory();
+          if ($('playView') && !$('playView').hidden) backToHub();
+          goKids(b.dataset.historyGo);
+        };
+      });
+      return;
+    }
+    let html = '', lastDay = '';
+    for (const e of entries) {
+      const day = historyDayLabel(Number(e.ts) || 0);
+      if (day !== lastDay) { html += `<div class="history-day">${esc(day)}</div>`; lastDay = day; }
+      html += historyItemHtml(e);
+    }
+    body.innerHTML = html;
+    body.scrollTop = 0;
+  }
+  async function loadHistory() {
+    const body = $('historyBody');
+    if (!body) return;
+    const scope = state.history.scope;
+    const seq = ++state.history.seq;
+    body.innerHTML = '<div class="history-empty"><span class="he-emoji">⏳</span><p>正在读取答题记录…</p></div>';
+    if ($('historySummary')) $('historySummary').innerHTML = '';
+    try {
+      const r = await api(`/api/history?scope=${scope}&limit=500`);
+      if (!state.history.open || state.history.scope !== scope || seq !== state.history.seq) return;
+      state.history.entries = Array.isArray(r.entries) ? r.entries : [];
+      state.history.summary = r.summary || null;
+    } catch (_) {
+      if (!state.history.open || state.history.scope !== scope || seq !== state.history.seq) return;
+      state.history.entries = [];
+      state.history.summary = null;
+      body.innerHTML = `<div class="history-empty"><span class="he-emoji">😵</span><p>答题记录读取失败，请确认服务正在运行。</p><div class="history-empty-actions"><button class="btn-ghost" id="historyRetryBtn">重试</button></div></div>`;
+      const retry = $('historyRetryBtn');
+      if (retry) retry.onclick = () => loadHistory();
+      return;
+    }
+    renderHistoryPage();
+  }
+  async function openHistory(scope) {
+    const modal = $('historyModal');
+    if (!modal) return;
+    clearAutoNext();
+    const target = ['all', 'kids', 'word'].includes(scope) ? scope : 'all';
+    state.history.scope = target;
+    state.history.open = true;
+    modal.hidden = false;
+    document.body.classList.add('history-open');
+    resetHistoryClear();
+    syncHistoryTabs();
+    if ($('historyHint')) $('historyHint').textContent = '记录只保存在本机存档，每人最多保留最近 500 条';
+    if ($('historyWho')) {
+      const who = state.user ? `${state.user.avatar} ${state.user.name}` : '当前玩家';
+      $('historyWho').textContent = `${who} · 儿童专区与应用题的每次作答都会自动记录`;
+    }
+    loadHistory();
+    if ($('historyCloseBtn')) $('historyCloseBtn').focus({ preventScroll: true });
+    /* 刚结算时成绩可能还在提交，等它落盘后再拉记录，确保本局立刻可见 */
+    if (state.lastSave) {
+      try { await state.lastSave; } catch (_) {}
+      if (state.history.open && state.history.scope === target) loadHistory();
+    }
+  }
+  function closeHistory() {
+    const modal = $('historyModal');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    state.history.open = false;
+    document.body.classList.remove('history-open');
+    resetHistoryClear();
+  }
+  async function clearHistoryRecords() {
+    const btn = $('historyClearBtn');
+    if (!btn) return;
+    if (!btn.classList.contains('is-confirm')) {
+      btn.classList.add('is-confirm');
+      btn.textContent = '再点一次确认清空';
+      if (historyClearTimer) clearTimeout(historyClearTimer);
+      historyClearTimer = setTimeout(resetHistoryClear, 3500);
+      return;
+    }
+    resetHistoryClear();
+    btn.disabled = true;
+    try {
+      await post('/api/history/clear', {});
+      state.history.entries = [];
+      state.history.summary = null;
+      await loadHistory();
+      if ($('historyHint')) $('historyHint').textContent = '已清空当前玩家的答题记录';
+    } catch (_) {
+      if ($('historyHint')) $('historyHint').textContent = '清空失败，请稍后重试';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   function bindGlobal() {
     $('diffSwitch').querySelectorAll('button').forEach(b => {
       b.onclick = () => {
@@ -1283,12 +1507,6 @@
       document.getElementById('categoryTabs').scrollIntoView?.({ behavior: 'smooth' });
       renderTabs(); renderSubTabs(); renderGrid();
     };
-    const goKids = (section) => {
-      state.group = 'kids'; state.section = section;
-      state.filter = 'all'; state.stage = 'all'; state.topic = 'all'; state.shown = PAGE;
-      document.getElementById('categoryTabs').scrollIntoView?.({ behavior: 'smooth' });
-      renderTabs(); renderSubTabs(); renderGrid();
-    };
     $('heroKidsBtn').onclick = () => {
       if (state.group === 'kids' && state.section === 'kids') {
         const list = visibleGames();
@@ -1305,6 +1523,24 @@
       }
       goKids('word');
     };
+    if ($('heroHistoryBtn')) $('heroHistoryBtn').onclick = () => openHistory('all');
+    if ($('resultHistoryBtn')) $('resultHistoryBtn').onclick = () => {
+      const game = state.games.find((g) => g.id === state.current);
+      openHistory(game && /^word-/.test(game.category) ? 'word' : 'kids');
+    };
+    if ($('historyCloseBtn')) $('historyCloseBtn').onclick = closeHistory;
+    if ($('historyClearBtn')) $('historyClearBtn').onclick = clearHistoryRecords;
+    const historyMask = document.querySelector('[data-history-close]');
+    if (historyMask) historyMask.onclick = closeHistory;
+    const historyTabs = $('historyTabs');
+    if (historyTabs) historyTabs.querySelectorAll('button[data-scope]').forEach((b) => {
+      b.onclick = () => {
+        if (state.history.scope === b.dataset.scope) return;
+        state.history.scope = b.dataset.scope;
+        syncHistoryTabs();
+        loadHistory();
+      };
+    });
     $('loadMore').onclick = () => { state.shown += PAGE; renderGrid(); };
     $('favPlayBtn').onclick = async () => {
       if (!state.current) return;
@@ -1332,6 +1568,8 @@
     window.addEventListener('keydown', (e) => {
       const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
       const k = SM.normKey(e);
+      if (k === 'esc' && $('historyModal') && !$('historyModal').hidden) { e.preventDefault(); closeHistory(); return; }
+      if ($('historyModal') && !$('historyModal').hidden) return;
       if (!typing && k === 'esc' && $('wikiView') && !$('wikiView').hidden) { closeWiki(); return; }
       if (typing) return;
       if (!state.current) {

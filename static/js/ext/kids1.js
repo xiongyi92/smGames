@@ -12,11 +12,11 @@
     if (ok) { st.correct++; st.combo++; g.addScore(10 + (c.combo ? Math.min(st.combo, 5) * 2 : 0)); }
     else { st.lives--; st.combo = 0; }
     st.done++;
-    if (st.correct >= (c.target || 8)) { st.end = true; g.finish(true, `太棒了！答对 ${st.correct} 题，获得 ${g.score} 颗星 ⭐`); }
-    else if (st.lives <= 0) { st.end = true; g.finish(false, `答对 ${st.correct} 题，再来一局吧！`); }
+    if (st.correct >= (c.target || 8)) { st.end = true; g.reportStats({ correct: st.correct, wrong: st.done - st.correct, total: st.done }); g.finish(true, `太棒了！答对 ${st.correct} 题，获得 ${g.score} 颗星 ⭐`); }
+    else if (st.lives <= 0) { st.end = true; g.reportStats({ correct: st.correct, wrong: st.done - st.correct, total: st.done }); g.finish(false, `答对 ${st.correct} 题，再来一局吧！`); }
   }
   function kidTimer(g, c, st) {
-    if (c.limit && !st.end && g.time - st.t0 >= c.limit) { st.end = true; g.finish(st.correct >= 3, `时间到！答对 ${st.correct} 题`); }
+    if (c.limit && !st.end && g.time - st.t0 >= c.limit) { st.end = true; g.reportStats({ correct: st.correct, wrong: st.done - st.correct, total: st.done }); g.finish(st.correct >= 3, `时间到！答对 ${st.correct} 题`); }
   }
   function choiceOptions(correct, pool, n = 4) {
     const set = new Set([correct]);

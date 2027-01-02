@@ -4,16 +4,17 @@
   const E = SM.Ext, K = SM.Kids;
 
   function state(g, c) { return { done: 0, correct: 0, lives: c.lives || 3, combo: 0, t0: g.time, end: false }; }
+  function report(g, c, st) { g.reportStats({ correct: st.correct, wrong: st.done - st.correct, total: st.done }); }
   function step(g, c, st, ok, msg) {
     if (st.end) return;
     K.feedback(g, ok, msg, ok ? st.combo + 1 : 0);
     if (ok) { st.correct++; st.combo++; g.addScore(10 + (c.combo ? Math.min(st.combo, 5) * 2 : 0)); }
     else st.lives--;
     st.done++;
-    if (st.correct >= (c.target || 8)) { st.end = true; g.finish(true, `真棒！得到 ${g.score} 颗星 ⭐`); }
-    else if (st.lives <= 0) { st.end = true; g.finish(false, `答对 ${st.correct} 题，再试试吧！`); }
+    if (st.correct >= (c.target || 8)) { st.end = true; report(g, c, st); g.finish(true, `真棒！得到 ${g.score} 颗星 ⭐`); }
+    else if (st.lives <= 0) { st.end = true; report(g, c, st); g.finish(false, `答对 ${st.correct} 题，再试试吧！`); }
   }
-  function tick(g, c, st) { if (c.limit && !st.end && g.time - st.t0 >= c.limit) { st.end = true; g.finish(st.correct >= 3, `时间到！答对 ${st.correct} 题`); } }
+  function tick(g, c, st) { if (c.limit && !st.end && g.time - st.t0 >= c.limit) { st.end = true; report(g, c, st); g.finish(st.correct >= 3, `时间到！答对 ${st.correct} 题`); } }
   function optsOf(correct, pool, n = 4) { const s = new Set([correct]); for (const v of shuffle(pool)) { if (s.size >= n) break; s.add(v); } return shuffle([...s]); }
 
   /* k-en-spell: 字母拼写 */
@@ -303,7 +304,7 @@
         const pairs = matched.filter(Boolean).length / 2;
         g.celebrate({ x: ox + (i % cols) * s + s / 2, y: oy + Math.floor(i / cols) * s + s / 2,
           text: done ? '全部配对成功！🎉' : '配对成功！⭐', combo: pairs, light: !done, big: done });
-        if (done) g.finish(true, `用了 ${flips} 次翻牌，全部配对成功！⭐`);
+        if (done) { g.reportStats({ correct: total / 2, total: total / 2, wrong: 0 }); g.finish(true, `用了 ${flips} 次翻牌，全部配对成功！⭐`); }
       } else lockT = .7;
     };
     g.update = (dt) => { if (lockT > 0) { lockT -= dt; if (lockT <= 0) open.fill(false); } };

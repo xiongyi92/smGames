@@ -60,6 +60,7 @@
           <button class="btn-ghost hero-cta" id="heroEduBtn">🔬 去学科乐园</button>
           <button class="btn-ghost hero-cta" id="heroKidsBtn">🧸 去儿童专区</button>
           <button class="btn-ghost hero-cta" id="heroWordBtn">📝 应用题 8000</button>
+          <button class="btn-ghost hero-cta" id="heroHistoryBtn">📋 答题记录</button>
         </div>
       </div>
       <div class="hero-deco" aria-hidden="true">
@@ -157,6 +158,7 @@
             </div>
             <div class="result-actions">
               <button class="btn-primary" id="againBtn">再来一局</button>
+              <button class="btn-ghost" id="resultHistoryBtn" title="查看儿童专区 / 应用题的答题记录" hidden>📋 答题记录</button>
               <button class="btn-ghost" id="speakResultBtn" title="再听一遍本局成绩播报">🔊 再听一遍</button>
               <button class="btn-ghost" id="resultBackBtn">返回大厅</button>
             </div>
@@ -202,6 +204,30 @@
   <section id="wikiView" class="wiki-view" hidden></section>
 
   <button class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部" hidden>↑</button>
+
+  <div class="history-modal" id="historyModal" hidden>
+    <div class="history-mask" data-history-close></div>
+    <div class="history-panel" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+      <div class="history-head">
+        <div>
+          <h3 id="historyTitle">📋 答题记录</h3>
+          <p id="historyWho">儿童专区与应用题的每次作答都会自动记录</p>
+        </div>
+        <button class="icon-btn history-close" id="historyCloseBtn" title="关闭 (Esc)" aria-label="关闭答题记录">✕</button>
+      </div>
+      <div class="history-tabs" id="historyTabs" role="tablist" aria-label="答题记录筛选">
+        <button data-scope="all" class="active" role="tab" aria-selected="true">全部</button>
+        <button data-scope="kids" role="tab" aria-selected="false">🧸 儿童游戏</button>
+        <button data-scope="word" role="tab" aria-selected="false">📝 应用题</button>
+      </div>
+      <div class="history-summary" id="historySummary"></div>
+      <div class="history-body" id="historyBody"></div>
+      <div class="history-foot">
+        <span id="historyHint">记录只保存在本机存档，每人最多保留最近 500 条</span>
+        <button class="btn-ghost history-clear" id="historyClearBtn">🗑 清空记录</button>
+      </div>
+    </div>
+  </div>
 
   <footer class="footer">小金游戏厅 · HTML5 Canvas + Python 标准库打造，零第三方依赖 · 熊学宇 / 熊学浩 两位玩家各自保存成绩、收藏与最近玩过 · 双击桌面快捷方式即可打开 · <button class="footer-link" id="wikiFootBtn">📚 玩法百科</button></footer>
 

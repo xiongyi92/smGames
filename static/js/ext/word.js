@@ -133,6 +133,7 @@
     function finishNow() {
       if (!st.reveal || st.finished) return;
       st.finished = true;
+      g.reportStats({ correct: st.win ? 1 : 0, total: 1, wrong: st.wrong });
       g.finish(st.win, st.win
         ? `答对啦！答案：${c.answerText}，得分 ${g.score}`
         : `正确答案是 ${c.answerText}，看看解析再试一次吧`);

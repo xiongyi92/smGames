@@ -201,6 +201,7 @@ window.SM = (function () {
       this._fxTimer = 0;
       this.rules = null;
       this._rulesOpen = false;
+      this.stats = null;
     }
     // 子类覆写
     setup() {}
@@ -500,7 +501,12 @@ window.SM = (function () {
       if (this.ended) return;
       this.ended = true;
       this.stop();
-      if (this.hooks.onFinish) this.hooks.onFinish(this.score, win, msg);
+      const stats = Object.assign({ duration: Math.round(this.time) }, this.stats || {});
+      if (this.hooks.onFinish) this.hooks.onFinish(this.score, win, msg, stats);
+    }
+    /* 儿童 / 应用题引擎在结算前上报答对、答错等统计，供答题历史使用 */
+    reportStats(obj) {
+      this.stats = Object.assign({}, this.stats || {}, obj || {});
     }
     finish(win = true, msg = '') {
       if (this.ended) return;

@@ -56,7 +56,7 @@ class Store:
         meta = self._meta(user_id)
         return {
             "id": meta["id"], "name": meta["name"], "avatar": meta["avatar"], "color": meta["color"],
-            "scores": {}, "plays": {}, "recent": {}, "favorites": [], "total_plays": 0,
+            "scores": {}, "plays": {}, "recent": {}, "favorites": [], "total_plays": 0, "history": [],
         }
 
     def _empty(self) -> dict:
@@ -76,6 +76,8 @@ class Store:
             dst["favorites"] = [x for x in src["favorites"] if isinstance(x, str)]
         if isinstance(src.get("total_plays"), int):
             dst["total_plays"] = max(0, src["total_plays"])
+        if isinstance(src.get("history"), list):
+            dst["history"] = [x for x in src["history"] if isinstance(x, dict)][-500:]
 
     def _load(self) -> dict:
         data = self._empty()
@@ -146,7 +148,7 @@ class Store:
         return self.snapshot(uid)
 
     # ---------- 记录 ----------
-    def submit_score(self, user_id: str, game_id: str, score: float) -> dict:
+    def submit_score(self, user_id: str, game_id: str, score: float, record: dict | None = None) -> dict:
         uid = self.resolve(user_id)
         if not isinstance(score, (int, float)) or not math.isfinite(score):
             raise ValueError("分数无效")
@@ -160,6 +162,11 @@ class Store:
             recent = user["recent"].setdefault(game_id, [])
             recent.append({"score": score, "ts": int(time.time())})
             user["recent"][game_id] = recent[-20:]
+            if isinstance(record, dict):
+                hist = user.setdefault("history", [])
+                hist.append(record)
+                if len(hist) > 500:
+                    del hist[:-500]
             self.save()
             return {
                 "user": self.user_meta(uid),
@@ -169,6 +176,47 @@ class Store:
                 "plays": user["plays"][game_id],
                 "is_new_best": score > prev,
             }
+
+    def history(self, user_id=None, scope: str = "all", limit: int = 200) -> dict:
+        """儿童专区 / 应用题的答题历史，按时间倒序返回。"""
+        uid = self.resolve(user_id)
+        try:
+            limit = max(1, min(500, int(limit)))
+        except (TypeError, ValueError):
+            limit = 200
+        with self.lock:
+            user = self.data["users"][uid]
+            hist = [e for e in user.get("history", []) if isinstance(e, dict)]
+            if scope == "kids":
+                hist = [e for e in hist if str(e.get("category", "")).startswith("kids-")]
+            elif scope == "word":
+                hist = [e for e in hist if str(e.get("category", "")).startswith("word-")]
+            correct = sum(max(0, int(e.get("correct") or 0)) for e in hist)
+            wrong = sum(max(0, int(e.get("wrong") or 0)) for e in hist)
+            today0 = int(time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1)))
+            today = sum(1 for e in hist if int(e.get("ts") or 0) >= today0)
+            answered = correct + wrong
+            return {
+                "user": self.user_meta(uid),
+                "scope": scope,
+                "total": len(hist),
+                "entries": list(reversed(hist))[:limit],
+                "summary": {
+                    "entries": len(hist),
+                    "correct": correct,
+                    "wrong": wrong,
+                    "answered": answered,
+                    "rate": round(correct * 100 / answered) if answered else 0,
+                    "today": today,
+                },
+            }
+
+    def clear_history(self, user_id=None) -> dict:
+        uid = self.resolve(user_id)
+        with self.lock:
+            self.data["users"][uid]["history"] = []
+            self.save()
+            return {"user": self.user_meta(uid), "cleared": True}
 
     def toggle_favorite(self, user_id: str, game_id: str, favorite: bool) -> dict:
         uid = self.resolve(user_id)
@@ -192,6 +240,8 @@ class Store:
         uid = self.resolve(user_id)
         with self.lock:
             snap = json.loads(json.dumps(self.data["users"][uid]))
+            # 答题历史走 /api/history 单独拉取，快照不带，避免每次进大厅都传输几百条
+            snap.pop("history", None)
             snap["user"] = self.user_meta(uid)
             snap["users"] = [self.user_meta(u) for u in USER_IDS]
             snap["current"] = uid
@@ -250,6 +300,59 @@ class Handler(BaseHTTPRequestHandler):
             uid = payload.get("user") or payload.get("user_id")
         return self.store.resolve(uid)
 
+    @staticmethod
+    def _history_record(game: dict, score: int, result: dict | None) -> dict | None:
+        """只记录儿童专区 / 应用题的答对情况，其他游戏不写历史，避免存档膨胀。"""
+        category = str(game.get("category") or "")
+        if not (category.startswith("kids-") or category.startswith("word-")):
+            return None
+        if not isinstance(result, dict):
+            result = {}
+
+        def num(value, high, default=0):
+            try:
+                n = int(round(float(value)))
+            except (TypeError, ValueError):
+                return default
+            return max(0, min(high, n))
+
+        win = bool(result.get("win"))
+        duration = num(result.get("duration"), 86400)
+        correct = num(result.get("correct"), 1000)
+        total = num(result.get("total"), 1000)
+        wrong = num(result.get("wrong"), 1000)
+        if category.startswith("word-"):
+            total = 1
+            correct = 1 if win else 0
+        else:
+            if total < correct:
+                total = correct
+            if total == 0 and (correct or wrong):
+                total = correct + wrong
+        entry = {
+            "ts": int(time.time()),
+            "game_id": game.get("id"),
+            "name": game.get("name") or "",
+            "category": category,
+            "engine": game.get("engine") or "",
+            "score": score,
+            "win": win,
+            "correct": correct,
+            "total": total,
+            "wrong": wrong,
+            "duration": duration,
+        }
+        cfg = game.get("cfg") if isinstance(game.get("cfg"), dict) else {}
+        if cfg.get("topic"):
+            entry["topic"] = str(cfg.get("topic"))[:40]
+        if category.startswith("word-"):
+            if cfg.get("text"):
+                entry["question"] = str(cfg.get("text"))[:240]
+            entry["answer"] = str(cfg.get("answerText") or cfg.get("answer") or "")[:60]
+            if cfg.get("grade"):
+                entry["grade"] = cfg.get("grade")
+        return entry
+
     def do_HEAD(self) -> None:
         self.do_GET()
 
@@ -264,6 +367,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(self.catalog)
         if path == "/api/users":
             return self._json(self.store.users_info())
+        if path == "/api/history":
+            query = parse_qs(urlparse(self.path).query)
+            scope = (query.get("scope") or ["all"])[0]
+            try:
+                limit = int((query.get("limit") or ["200"])[0])
+            except (TypeError, ValueError):
+                limit = 200
+            return self._json(self.store.history(self._req_user(), scope, limit))
         if path == "/api/scores":
             return self._json(self.store.snapshot(self._req_user()))
         if path == "/api/stats":
@@ -342,7 +453,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error(HTTPStatus.BAD_REQUEST, "分数无效")
             if not math.isfinite(score):
                 return self._error(HTTPStatus.BAD_REQUEST, "分数无效")
-            return self._json(self.store.submit_score(self._req_user(payload), game_id, score))
+            record = self._history_record(self.catalog_map[game_id], int(round(score)), payload.get("result"))
+            return self._json(self.store.submit_score(self._req_user(payload), game_id, score, record))
+
+        if path == "/api/history/clear":
+            return self._json(self.store.clear_history(self._req_user(payload)))
 
         if path == "/api/favorites":
             game_id = str(payload.get("game_id", ""))
