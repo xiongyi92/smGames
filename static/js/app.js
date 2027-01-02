@@ -634,48 +634,46 @@
     const box = $('resultNext');
     if (box) box.hidden = true;
   }
+  /* ===== 应用题随机出题：记住最近做过的题与题型，下一题不再按题型顺延成一长串同类题 ===== */
+  const wordRecent = { ids: [], topics: [] };
+  function rememberWordGame(g) {
+    if (!g || !isWordGame(g)) return;
+    wordRecent.ids = [g.id, ...wordRecent.ids.filter((id) => id !== g.id)].slice(0, 24);
+    const t = topicOf(g);
+    if (t) wordRecent.topics = [t, ...wordRecent.topics.filter((x) => x !== t)].slice(0, 6);
+  }
+  function pickWordNext(cur, list) {
+    const grade = list.filter((g) => isWordGame(g) && g.category === cur.category);
+    const words = grade.length > 1 ? grade : list.filter(isWordGame);
+    let pool = words.filter((g) => g.id !== cur.id);
+    if (!pool.length) return null;
+    if (wordRecent.ids.length) {
+      const fresh = pool.filter((g) => !wordRecent.ids.includes(g.id));
+      if (fresh.length) pool = fresh;
+    }
+    /* 优先避开当前题型和最近 3 类题型；题池里只有同类题（如按题型筛选）时再逐级放宽 */
+    const curTopic = topicOf(cur);
+    const recentTopics = new Set(wordRecent.topics.slice(0, 3));
+    let mixed = pool.filter((g) => {
+      const t = topicOf(g);
+      return t !== curTopic && !recentTopics.has(t);
+    });
+    if (!mixed.length) {
+      mixed = pool.filter((g) => topicOf(g) !== curTopic);
+      if (!mixed.length) mixed = pool;
+    }
+    return mixed[Math.floor(Math.random() * mixed.length)];
+  }
   function nextGameOf() {
     const cur = state.games.find((g) => g.id === state.current);
     if (!cur) return null;
     let list = visibleGames();
     if (!list.some((g) => g.id === state.current)) list = state.games.filter((g) => g.category === cur.category);
     if (list.length < 2) return null;
-    /* 应用题按「同年级 → 同题型题号」顺延，练完一类再换下一类；
-     * 大厅仍按题型交错展示，两种顺序互不影响。 */
+    /* 应用题在同年级题池里随机抽题，并避开最近做过的题与题型；其他游戏仍按列表顺序顺延 */
     if (isWordGame(cur)) {
-      const grade = list.filter((g) => isWordGame(g) && g.category === cur.category);
-      if (grade.length > 1) {
-        const tIdx = new Map();
-        for (const g of grade) {
-          const t = topicOf(g);
-          if (!tIdx.has(t)) tIdx.set(t, tIdx.size);
-        }
-        const numOf = (g) => {
-          const m = String(g.name || '').match(/第(\d+)题/);
-          return m ? Number(m[1]) : 0;
-        };
-        const ordered = grade.slice().sort((a, b) => {
-          const ta = tIdx.get(topicOf(a)) || 0, tb = tIdx.get(topicOf(b)) || 0;
-          if (ta !== tb) return ta - tb;
-          return numOf(a) - numOf(b) || a.id.localeCompare(b.id);
-        });
-        const wi = ordered.findIndex((g) => g.id === cur.id);
-        if (wi >= 0 && wi < ordered.length - 1) return ordered[wi + 1];
-        if (wi === ordered.length - 1) {
-          const hasOtherGrade = list.some((g) => isWordGame(g) && g.category !== cur.category);
-          if (!hasOtherGrade) return ordered[0].id !== cur.id ? ordered[0] : null;
-        }
-      }
-      const words = list.filter(isWordGame).sort((a, b) => {
-        const ca = WORD.indexOf(a.category), cb = WORD.indexOf(b.category);
-        if (ca !== cb) return ca - cb;
-        return a.id.localeCompare(b.id);
-      });
-      if (words.length > 1) {
-        const wi = words.findIndex((g) => g.id === cur.id);
-        const next = words[(wi + 1) % words.length];
-        return next && next.id !== cur.id ? next : null;
-      }
+      const next = pickWordNext(cur, list);
+      if (next) return next;
     }
     const i = list.findIndex((g) => g.id === state.current);
     const next = list[(i + 1) % list.length];
@@ -781,6 +779,7 @@
   function openGame(id, opts = {}) {
     const game = state.games.find((g) => g.id === id);
     if (!game) return;
+    rememberWordGame(game);
     clearAutoNext();
     hideWiki();
     state.current = id;
