@@ -44,13 +44,13 @@
   const PAGE = 120;
   const AUTO_NEXT_SEC = 5;
 
-  const autoNext = { ticker: 0, nextId: null, remain: 0, skipRules: false };
+  const autoNext = { ticker: 0, nextId: null, remain: 0, skipRules: false, mode: '' };
 
   const state = {
     games: [], users: [], user: null,
     scores: {}, plays: {}, recent: {}, favorites: [], totalPlays: 0,
     group: 'all', filter: 'all', section: 'all', stage: 'all', topic: 'all', query: '', shown: PAGE,
-    current: null, instance: null, lastResult: null, fullscreen: false, platformFs: false,
+    current: null, instance: null, lastResult: null, fullscreen: false, platformFs: false, loop: false,
     history: { scope: 'all', entries: [], summary: null, open: false, seq: 0 },
     lastSave: null,
   };
@@ -630,6 +630,7 @@
     autoNext.nextId = null;
     autoNext.remain = 0;
     autoNext.skipRules = false;
+    autoNext.mode = '';
     const box = $('resultNext');
     if (box) box.hidden = true;
   }
@@ -693,6 +694,10 @@
     autoNext.nextId = next.id;
     autoNext.remain = AUTO_NEXT_SEC;
     autoNext.skipRules = !!(cur && isWordGame(cur) && isWordGame(next));
+    autoNext.mode = 'next';
+    if ($('nextCountText')) $('nextCountText').textContent = '秒后自动进入下一关';
+    if ($('nextNowBtn')) $('nextNowBtn').textContent = '⏭ 立即下一关';
+    if ($('nextCancelBtn')) $('nextCancelBtn').textContent = '取消自动';
     box.hidden = false;
     if ($('nextName')) $('nextName').textContent = `下一关：${next.icon} ${next.name}`;
     paintAutoNext();
@@ -709,6 +714,68 @@
       paintAutoNext();
       SM.sound(640 + (AUTO_NEXT_SEC - autoNext.remain) * 70, 0.05, 'triangle', 0.04);
     }, 1000);
+  }
+
+  /* ===== 循环本关：开启后每次结束都自动倒数重玩当前游戏，不跳到下一关 ===== */
+  function syncLoopUI() {
+    const on = !!state.loop;
+    const btn = $('loopBtn');
+    if (btn) {
+      btn.textContent = on ? '🔁 循环中' : '🔁 循环';
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.title = on ? '循环本关已开启：每次结束自动重玩本游戏（点击关闭）' : '循环本关：开启后每次结束自动重玩本游戏，不会跳到下一关';
+    }
+    const rbtn = $('loopResultBtn');
+    if (rbtn) {
+      rbtn.textContent = on ? '🔁 循环中（点击停止）' : '🔁 循环本关';
+      rbtn.classList.toggle('is-on', on);
+      rbtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      rbtn.title = on ? '点击停止循环本关' : '开启后每次结束自动重玩本游戏，不会跳到下一关';
+    }
+  }
+  function startAutoLoop() {
+    const cur = state.games.find((g) => g.id === state.current);
+    const box = $('resultNext');
+    if (!cur || !box || !state.loop) return;
+    clearAutoNext();
+    autoNext.mode = 'loop';
+    autoNext.nextId = cur.id;
+    autoNext.remain = AUTO_NEXT_SEC;
+    autoNext.skipRules = true;
+    if ($('nextCountText')) $('nextCountText').textContent = '秒后自动重新开始本关';
+    if ($('nextNowBtn')) $('nextNowBtn').textContent = '🔁 立即重玩';
+    if ($('nextCancelBtn')) $('nextCancelBtn').textContent = '停止循环';
+    box.hidden = false;
+    if ($('nextName')) $('nextName').textContent = `循环本关：${cur.icon} ${cur.name}`;
+    paintAutoNext();
+    setHint(`🔁 循环本关：${AUTO_NEXT_SEC} 秒后自动重新开始这一关`);
+    autoNext.ticker = setInterval(() => {
+      autoNext.remain -= 1;
+      if (autoNext.remain <= 0) {
+        const id = autoNext.nextId;
+        clearAutoNext();
+        if (id) openGame(id, { skipRules: true });
+        return;
+      }
+      paintAutoNext();
+      SM.sound(640 + (AUTO_NEXT_SEC - autoNext.remain) * 70, 0.05, 'triangle', 0.04);
+    }, 1000);
+  }
+  function setLoopMode(on) {
+    state.loop = !!on;
+    try { localStorage.setItem('smgames_loop', state.loop ? '1' : '0'); } catch (_) {}
+    syncLoopUI();
+    const overlayOpen = $('resultOverlay') && !$('resultOverlay').hidden;
+    if (state.loop) {
+      if (state.current && overlayOpen) startAutoLoop();
+      else if (state.current) setHint('🔁 已开启循环本关：每次结束后自动重玩本游戏');
+    } else if (autoNext.mode === 'loop') {
+      clearAutoNext();
+      setHint('已关闭循环本关，可以点「再来一局」重玩，或返回大厅');
+    } else {
+      setHint('已关闭循环本关');
+    }
   }
 
   function openGame(id, opts = {}) {
@@ -793,7 +860,9 @@
     if ($('resultHistoryBtn')) $('resultHistoryBtn').hidden = !trackHistory;
     $('resultOverlay').hidden = false;
     document.body.classList.add('result-open');
-    if (win) startAutoNext(); else clearAutoNext();
+    if (state.loop) startAutoLoop();
+    else if (win) startAutoNext();
+    else clearAutoNext();
     const result = stats ? {
       win: !!win,
       correct: Number(stats.correct) || 0,
@@ -1458,6 +1527,8 @@
     document.addEventListener('fullscreenchange', syncFs);
     document.addEventListener('webkitfullscreenchange', syncFs);
     $('againBtn').onclick = () => { clearAutoNext(); if (state.current) launchGame(state.current); };
+    if ($('loopBtn')) $('loopBtn').onclick = () => setLoopMode(!state.loop);
+    if ($('loopResultBtn')) $('loopResultBtn').onclick = () => setLoopMode(!state.loop);
     if ($('nextNowBtn')) $('nextNowBtn').onclick = () => {
       const id = autoNext.nextId;
       const skipRules = autoNext.skipRules;
@@ -1465,6 +1536,7 @@
       if (id) openGame(id, { skipRules });
     };
     if ($('nextCancelBtn')) $('nextCancelBtn').onclick = () => {
+      if (autoNext.mode === 'loop') { setLoopMode(false); return; }
       clearAutoNext();
       setHint('已取消自动进入下一关，可以点「再来一局」重玩，或返回大厅挑一款');
     };
@@ -1619,11 +1691,12 @@
   async function init() {
     bindGlobal();
     try { const saved = localStorage.getItem('smgames_difficulty'); if (saved) SM.setDifficulty(saved); } catch (_) {}
+    try { state.loop = localStorage.getItem('smgames_loop') === '1'; } catch (_) {}
     try {
       const savedRate = localStorage.getItem('smgames_voice_rate');
       if (savedRate && SM.Voice) SM.Voice.setRate(savedRate);
     } catch (_) {}
-    syncDifficultyUI(); syncFxUI(); syncVoiceUI(); syncSearchClear();
+    syncDifficultyUI(); syncFxUI(); syncVoiceUI(); syncSearchClear(); syncLoopUI();
     try {
       const [catalog, usersInfo] = await Promise.all([api('/api/games'), api('/api/users')]);
       state.games = catalog.games;

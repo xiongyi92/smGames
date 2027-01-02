@@ -52,6 +52,7 @@
           <span>🔊 语音引导朗读规则与鼓励</span>
           <span>⛶ 整个平台 / 游戏都能全屏</span>
           <span>⏭ 通关倒数 5 秒自动下一关</span>
+          <span>🔁 循环本关一直玩同一个</span>
           <span>🕒 最近玩过一键续玩</span>
           <span>👦 熊学宇 / 熊学浩 双人独立存档</span>
         </div>
@@ -119,6 +120,7 @@
         <button class="icon-btn" id="favPlayBtn" title="收藏">🤍</button>
         <button class="icon-btn fs-btn" id="fullscreenBtn" title="全屏模式，玩得更爽 (F)">⛶ 全屏</button>
         <button class="icon-btn" id="restartBtn" title="重新开始 (R)">🔄</button>
+        <button class="icon-btn loop-btn" id="loopBtn" title="循环本关：开启后每次结束自动重玩本游戏，不会跳到下一关" aria-pressed="false">🔁 循环</button>
       </div>
     </div>
 
@@ -148,7 +150,7 @@
             <div class="result-best" id="resultBest"></div>
             <div class="result-user" id="resultUser"></div>
             <div class="result-next" id="resultNext" hidden>
-              <div class="next-count-row"><strong id="nextCount">5</strong><span>秒后自动进入下一关</span></div>
+              <div class="next-count-row"><strong id="nextCount">5</strong><span id="nextCountText">秒后自动进入下一关</span></div>
               <div class="next-name" id="nextName"></div>
               <div class="next-bar"><i id="nextBar"></i></div>
               <div class="next-actions">
@@ -158,6 +160,7 @@
             </div>
             <div class="result-actions">
               <button class="btn-primary" id="againBtn">再来一局</button>
+              <button class="btn-ghost loop-result-btn" id="loopResultBtn" title="开启后每次结束自动重玩本游戏，不会跳到下一关" aria-pressed="false">🔁 循环本关</button>
               <button class="btn-ghost" id="resultHistoryBtn" title="查看儿童专区 / 应用题的答题记录" hidden>📋 答题记录</button>
               <button class="btn-ghost" id="speakResultBtn" title="再听一遍本局成绩播报">🔊 再听一遍</button>
               <button class="btn-ghost" id="resultBackBtn">返回大厅</button>
@@ -195,7 +198,7 @@
         </div>
         <div class="side-block side-tips">
           <h4>快捷键</h4>
-          <p><kbd>R</kbd> 重开 · <kbd>F</kbd> 游戏全屏（大厅里是平台全屏） · <kbd>Esc</kbd> 关闭规则 / 返回大厅<br><kbd>M</kbd> 静音 · <kbd>V</kbd> 语音开关 · 通关后倒数 5 秒自动下一关</p>
+          <p><kbd>R</kbd> 重开 · <kbd>F</kbd> 游戏全屏（大厅里是平台全屏） · <kbd>Esc</kbd> 关闭规则 / 返回大厅<br><kbd>M</kbd> 静音 · <kbd>V</kbd> 语音开关 · 通关后倒数 5 秒自动下一关（开启「🔁 循环」则自动重玩本关）</p>
         </div>
       </aside>
     </div>
